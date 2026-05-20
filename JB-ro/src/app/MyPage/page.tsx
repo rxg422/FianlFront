@@ -1,7 +1,6 @@
 'use client';
 
 import axiosInstance from '@/utils/axiosInstance';
-import { useRouter } from 'next/navigation';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
@@ -24,26 +23,7 @@ import styles from './MyPage.module.css';
 type MenuId = 'dashboard' | 'profile' | 'favorites' | 'planner' | 'reviews' | 'faq' | 'reports' | 'withdraw';
 type Tone = 'green' | 'gold' | 'blue' | 'red';
 type FavoriteTab = '관광지' | '숙소' | '식당' | '행사';
-type FavoriteType =
-  | '문화재'
-  | '사찰'
-  | '자연'
-  | '관광지'
-  | '호텔'
-  | '펜션'
-  | '한옥'
-  | '게스트하우스'
-  | '리조트'
-  | '향토음식'
-  | '한식'
-  | '해산물'
-  | '고기'
-  | '베이커리'
-  | '카페'
-  | '주간행사'
-  | '야간행사'
-  | '아침행사'
-  | '새벽행사';
+type FavoriteType = FavoriteTab;
 type PlannerStatus = '공개' | '비공개';
 type PlannerFilter = '전체' | PlannerStatus;
 type PlannerYearFilter = '전체' | '2026' | '2025';
@@ -74,12 +54,6 @@ type ProfileUpdateResponse = {
   profile?: MyPageProfile;
 };
 
-type WithdrawResponse = {
-  success: boolean;
-  message: string;
-  redirectUrl?: string | null;
-};
-
 type MenuItem = {
   id: MenuId;
   label: string;
@@ -88,12 +62,40 @@ type MenuItem = {
 
 type FavoritePlace = {
   id: number;
+  favoriteId?: number;
+  contentId: number;
   title: string;
   tab: FavoriteTab;
   type: FavoriteType;
   region: string;
+  firstImage?: string | null;
+  addr1?: string | null;
   savedAt: string;
   memo: string;
+};
+
+type FavoriteApiItem = {
+  favoriteId?: number;
+  id?: number;
+  contentId: number;
+  contentTypeId?: number;
+  categoryId?: number;
+  categoryName?: string | null;
+  tab?: string | null;
+  type?: string | null;
+  title: string;
+  firstImage?: string | null;
+  addr1?: string | null;
+  region?: string | null;
+  createdAt?: string | null;
+  savedAt?: string | null;
+};
+
+type FavoritesResponse = {
+  success?: boolean;
+  list?: FavoriteApiItem[];
+  favorites?: FavoriteApiItem[];
+  data?: FavoriteApiItem[];
 };
 
 type Planner = {
@@ -114,17 +116,45 @@ type TravelCandidate = {
   type: FavoriteType;
 };
 
-type JeonbukRegion = {
-  name: string;
-};
-
 type Review = {
+  id: number;
+  reviewId?: number;
+  contentId?: number;
   place: string;
   rating: number;
   body: string;
+  image?: string | null;
+  createdAt: string;
+  active?: string;
+};
+
+type ReviewApiItem = {
+  reviewId?: number;
+  id?: number;
+  contentId?: number;
+  title?: string | null;
+  place?: string | null;
+  content?: string | null;
+  body?: string | null;
+  rating?: number | null;
+  reviewImage?: string | null;
+  image?: string | null;
+  createdAt?: string | null;
+  reviewActive?: string | null;
+};
+
+type ReviewsResponse = {
+  success?: boolean;
+  list?: ReviewApiItem[];
+  reviews?: ReviewApiItem[];
+  data?: ReviewApiItem[];
 };
 
 type Report = {
+  id: number;
+  reportId?: number;
+  reviewId?: number;
+  contentId?: number;
   target: string;
   reason: string;
   status: '접수' | '처리중' | '처리완료';
@@ -132,14 +162,29 @@ type Report = {
   createdAt: string;
 };
 
-type ReportStatusFilter = '전체' | Report['status'];
-
-type Activity = {
-  title: string;
-  desc: string;
-  date: string;
-  targetMenu: MenuId;
+type ReportApiItem = {
+  reportId?: number;
+  id?: number;
+  reviewId?: number;
+  contentId?: number;
+  title?: string | null;
+  target?: string | null;
+  reportType?: string | null;
+  type?: string | null;
+  reason?: string | null;
+  status?: string | null;
+  reportStatus?: string | null;
+  createdAt?: string | null;
 };
+
+type ReportsResponse = {
+  success?: boolean;
+  list?: ReportApiItem[];
+  reports?: ReportApiItem[];
+  data?: ReportApiItem[];
+};
+
+type ReportStatusFilter = '전체' | Report['status'];
 
 type ColorTokenProps = {
   name: string;
@@ -150,6 +195,15 @@ type ColorTokenProps = {
 type ReviewsProps = {
   compact?: boolean;
   onMoveMenu?: (menuId: MenuId) => void;
+  reviews: Review[];
+  reviewsLoading: boolean;
+  reviewsError: string;
+};
+
+type ReportsProps = {
+  reports: Report[];
+  reportsLoading: boolean;
+  reportsError: string;
 };
 
 type PlannerDetailModalProps = {
@@ -161,32 +215,10 @@ type PlannerDetailModalProps = {
 
 type PlannerScheduleModal =
   | { type: 'addPlace'; day: string }
-  | { type: 'calendar' }
   | null;
 
 type TravelAddSource = '찜 목록' | '검색' | 'AI 추천';
 type TravelKeywordFilter = '전체' | FavoriteTab;
-
-type CalendarMonth = {
-  label: string;
-  dates: CalendarDate[];
-};
-
-type CalendarDate = {
-  key: string;
-  date: string | null;
-  dateText: string;
-  dayName: string;
-  dayNumber: string;
-};
-
-type SvgRegion = {
-  id: string;
-  name: string;
-  d: string;
-  labelX: number;
-  labelY: number;
-};
 
 type StatProps = {
   title: string;
@@ -203,10 +235,9 @@ type ToastState = {
   message: string;
 } | null;
 
-type ProfileLoadState = 'checking' | 'loading' | 'success' | 'error';
-
 type PlaceListProps = {
   places?: FavoritePlace[];
+  emptyMessage?: string;
 };
 
 type PaginationProps = {
@@ -226,352 +257,151 @@ const menuItems: MenuItem[] = [
   { id: 'withdraw', label: '회원탈퇴', icon: LogOut },
 ];
 
-const favoritePlaces: FavoritePlace[] = [
-  { id: 1, title: '전주 경기전', tab: '관광지', type: '문화재', region: '전주시 완산구', savedAt: '2026.05.04', memo: '조선 왕조 역사 콘텐츠와 한옥마을 동선 연결이 좋은 장소' },
-  { id: 2, title: '고창 선운사', tab: '관광지', type: '사찰', region: '고창군 아산면', savedAt: '2026.05.03', memo: '사찰 문화재와 선운산 자연 경관을 함께 볼 수 있는 코스' },
-  { id: 3, title: '부안 채석강', tab: '관광지', type: '자연', region: '부안군 변산면', savedAt: '2026.05.01', memo: '해안 절벽과 낙조를 함께 확인하기 좋은 자연 관광지' },
-  { id: 4, title: '익산 미륵사지', tab: '관광지', type: '문화재', region: '익산시 금마면', savedAt: '2026.04.29', memo: '백제 문화권 설명 자료와 연계하기 좋은 대표 문화재' },
-  { id: 5, title: '남원 광한루원', tab: '관광지', type: '관광지', region: '남원시 요천로', savedAt: '2026.04.27', memo: '춘향 테마와 야간 산책 코스를 함께 구성하기 좋음' },
-  { id: 6, title: '군산 근대문화거리', tab: '관광지', type: '문화재', region: '군산시 장미동', savedAt: '2026.04.25', memo: '근대 건축물과 카페 동선을 묶기 좋은 도시형 코스' },
-  { id: 7, title: '완주 대둔산', tab: '관광지', type: '자연', region: '완주군 운주면', savedAt: '2026.04.21', memo: '케이블카와 등산 코스 난이도 안내가 필요한 자연 관광지' },
-  { id: 8, title: '김제 금산사', tab: '관광지', type: '사찰', region: '김제시 금산면', savedAt: '2026.04.18', memo: '사찰 문화재와 모악산 산책 코스를 함께 추천 가능' },
-  { id: 9, title: '전주 한옥스테이 온고을', tab: '숙소', type: '한옥', region: '전주시 완산구', savedAt: '2026.05.02', memo: '한옥마을 도보 이동이 쉬운 전통 숙소 후보' },
-  { id: 10, title: '군산 근대호텔', tab: '숙소', type: '호텔', region: '군산시 월명동', savedAt: '2026.04.30', memo: '근대문화거리와 묶기 좋은 숙박 위치' },
-  { id: 11, title: '부안 변산 리조트', tab: '숙소', type: '리조트', region: '부안군 변산면', savedAt: '2026.04.28', memo: '채석강, 격포항 방문 일정과 연결하기 좋음' },
-  { id: 12, title: '남원 한옥 게스트하우스', tab: '숙소', type: '게스트하우스', region: '남원시 쌍교동', savedAt: '2026.04.24', memo: '광한루원 야간 방문 후 이동 부담이 적은 위치' },
-  { id: 13, title: '고창 선운산 펜션', tab: '숙소', type: '펜션', region: '고창군 아산면', savedAt: '2026.04.20', memo: '선운사 아침 방문 일정과 연결 가능한 숙소' },
-  { id: 14, title: '익산 미륵사지 한옥스테이', tab: '숙소', type: '한옥', region: '익산시 금마면', savedAt: '2026.04.17', memo: '백제문화권 탐방 일정에서 이동 시간을 줄일 수 있음' },
-  { id: 15, title: '완주 숲속 펜션', tab: '숙소', type: '펜션', region: '완주군 동상면', savedAt: '2026.04.13', memo: '자연 관광 위주의 1박 일정에 어울리는 숙소' },
-  { id: 16, title: '정읍 내장산 리조트', tab: '숙소', type: '리조트', region: '정읍시 내장동', savedAt: '2026.04.10', memo: '내장산 방문객에게 추천하기 좋은 숙박 후보' },
-  { id: 17, title: '전주 비빔밥 고궁', tab: '식당', type: '향토음식', region: '전주시 덕진구', savedAt: '2026.05.05', memo: '전주 대표 음식 키워드와 연결하기 좋은 식당' },
-  { id: 18, title: '군산 이성당', tab: '식당', type: '베이커리', region: '군산시 중앙로', savedAt: '2026.05.01', memo: '근대문화거리 방문 후 들르기 좋은 간식 코스' },
-  { id: 19, title: '남원 추어탕 거리', tab: '식당', type: '향토음식', region: '남원시 천거동', savedAt: '2026.04.28', memo: '광한루원 주변 지역 음식 코스로 구성 가능' },
-  { id: 20, title: '부안 백합죽 전문점', tab: '식당', type: '해산물', region: '부안군 변산면', savedAt: '2026.04.26', memo: '해안 관광 일정과 함께 추천하기 좋은 식당' },
-  { id: 21, title: '익산 황등비빔밥', tab: '식당', type: '향토음식', region: '익산시 황등면', savedAt: '2026.04.22', memo: '익산 지역 음식 콘텐츠로 활용 가능' },
-  { id: 22, title: '고창 풍천장어 거리', tab: '식당', type: '해산물', region: '고창군 심원면', savedAt: '2026.04.19', memo: '선운사 방문 후 식사 코스로 추천하기 좋음' },
-  { id: 23, title: '김제 지평선 한우', tab: '식당', type: '고기', region: '김제시 요촌동', savedAt: '2026.04.15', memo: '가족 단위 여행자 식사 후보로 분류 가능' },
-  { id: 24, title: '완주 로컬푸드 식당', tab: '식당', type: '한식', region: '완주군 용진읍', savedAt: '2026.04.11', memo: '로컬푸드 테마 여행과 연결하기 좋은 식당' },
-  { id: 25, title: '전주 문화재 야행', tab: '행사', type: '야간행사', region: '전주시 완산구', savedAt: '2026.05.06', memo: '야간 문화재 체험형 행사로 메인 추천에 적합' },
-  { id: 26, title: '무주 반딧불축제', tab: '행사', type: '야간행사', region: '무주군 무주읍', savedAt: '2026.05.02', memo: '자연 생태 콘텐츠와 가족 여행 추천에 적합' },
-  { id: 27, title: '김제 지평선축제', tab: '행사', type: '주간행사', region: '김제시 벽골제', savedAt: '2026.04.29', memo: '농경문화 체험 행사로 계절 추천에 활용 가능' },
-  { id: 28, title: '고창 청보리밭 축제', tab: '행사', type: '아침행사', region: '고창군 공음면', savedAt: '2026.04.25', memo: '봄철 자연 풍경 중심의 행사 콘텐츠' },
-  { id: 29, title: '익산 서동축제', tab: '행사', type: '주간행사', region: '익산시 금마면', savedAt: '2026.04.20', memo: '백제 역사 콘텐츠와 연결 가능한 지역 행사' },
-  { id: 30, title: '남원 춘향제', tab: '행사', type: '야간행사', region: '남원시 광한루원', savedAt: '2026.04.16', memo: '전통 공연과 지역 스토리텔링을 포함한 행사' },
-  { id: 31, title: '완주 와일드푸드축제', tab: '행사', type: '주간행사', region: '완주군 고산면', savedAt: '2026.04.12', memo: '체험형 행사와 가족 여행 필터에 적합' },
-  { id: 32, title: '부안 마실축제', tab: '행사', type: '새벽행사', region: '부안군 부안읍', savedAt: '2026.04.08', memo: '해안 관광과 지역 축제를 함께 묶기 좋음' },
-];
-
-const planners: Planner[] = [
-  {
-    id: 1,
-    title: '전주 역사 산책 1박 2일',
-    period: '2026.05.18(월) - 2026.05.19(화)',
-    status: '공개',
-    region: '전주',
-    theme: '역사/도보',
-    updatedAt: '2026.05.03 18:15',
-    desc: '경기전, 한옥마을, 전동성당 중심의 도보 여행 코스',
-    days: [
-      ['DAY 1', '전주 경기전', '전주 한옥마을', '전동성당'],
-      ['DAY 2', '남부시장', '완산공원', '전주향교'],
-    ],
-  },
-  {
-    id: 2,
-    title: '고창 문화재 당일 코스',
-    period: '2026.06.02(화)',
-    status: '비공개',
-    region: '고창',
-    theme: '문화재/사찰',
-    updatedAt: '2026.05.01 13:30',
-    desc: '선운사와 고창읍성을 함께 보는 문화재 중심 일정',
-    days: [
-      ['DAY 1', '고창읍성', '선운사', '고창 전통시장'],
-    ],
-  },
-  {
-    id: 3,
-    title: '군산 근대문화거리 반나절 코스',
-    period: '2026.06.14(일)',
-    status: '공개',
-    region: '군산',
-    theme: '근대문화/카페',
-    updatedAt: '2026.04.27 20:05',
-    desc: '근대 건축물, 이성당, 초원사진관을 중심으로 걷는 도시형 여행 코스',
-    days: [
-      ['DAY 1', '군산 근대역사박물관', '초원사진관', '이성당', '월명동 카페거리'],
-    ],
-  },
-  {
-    id: 4,
-    title: '부안 변산 자연 여행 1박 2일',
-    period: '2026.07.05(일) - 2026.07.06(월)',
-    status: '비공개',
-    region: '부안',
-    theme: '자연/해안',
-    updatedAt: '2026.04.21 09:40',
-    desc: '채석강, 격포항, 내소사를 연결한 자연 경관 중심 여행 일정',
-    days: [
-      ['DAY 1', '부안 채석강', '격포항', '변산 해수욕장'],
-      ['DAY 2', '내소사', '직소폭포', '곰소염전'],
-    ],
-  },
-];
-
-const travelCandidates: TravelCandidate[] = [
-  { name: '익산 미륵사지', source: 'AI 추천', type: '문화재' },
-  { name: '남원 광한루원', source: '찜 목록', type: '관광지' },
-  { name: '군산 근대문화거리', source: '검색', type: '관광지' },
-];
-
-const reviews: Review[] = [
-  {
-    place: '전주 경기전',
-    rating: 5,
-    body: '문화재 설명과 위치 정보가 함께 보여서 여행 동선 짜기 좋았습니다.',
-  },
-  {
-    place: '부안 채석강',
-    rating: 4,
-    body: '지도에서 주변 관광지를 같이 확인할 수 있어 편했습니다.',
-  },
-];
-
-const reports: Report[] = [
-  { target: '부안 채석강 리뷰', reason: '부적절한 표현', status: '처리중', category: '리뷰', createdAt: '2026.05.04 16:20' },
-  { target: '전주 경기전 댓글', reason: '광고성 내용', status: '처리완료', category: '댓글', createdAt: '2026.05.02 11:05' },
-  { target: '군산 근대문화거리 리뷰', reason: '허위 정보 의심', status: '접수', category: '리뷰', createdAt: '2026.05.01 10:12' },
-];
-
-const jeonbukRegions: JeonbukRegion[] = [
-  { name: '전주' },
-  { name: '군산' },
-  { name: '익산' },
-  { name: '정읍' },
-  { name: '남원' },
-  { name: '김제' },
-  { name: '완주' },
-  { name: '진안' },
-  { name: '무주' },
-  { name: '장수' },
-  { name: '임실' },
-  { name: '순창' },
-  { name: '고창' },
-  { name: '부안' },
-];
+const favoritePlaces: FavoritePlace[] = [];
+const planners: Planner[] = [];
+const travelCandidates: TravelCandidate[] = [];
 
 const allowedProfileImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-const holidayDateValues = new Set(['2026.05.24', '2026.06.03', '2026.06.06']);
-
-const calendarWeekNames = ['일', '월', '화', '수', '목', '금', '토'];
-const svgWidth = 760;
-const svgHeight = 620;
-const svgPadding = 24;
-const jeonbukNameMap: Record<string, string> = {
-  Buan: '부안',
-  Gimje: '김제',
-  Gochang: '고창',
-  Gunsan: '군산',
-  Iksan: '익산',
-  Imsil: '임실',
-  Jangsu: '장수',
-  Jeongeup: '정읍',
-  Jeonju: '전주',
-  Jinan: '진안',
-  Muju: '무주',
-  Namwon: '남원',
-  Sunchang: '순창',
-  Wanju: '완주',
-};
-const jeonbukRegionOrder = ['군산', '익산', '완주', '진안', '무주', '김제', '전주', '부안', '정읍', '임실', '장수', '고창', '순창', '남원'];
-const labelOffset: Record<string, { x: number; y: number }> = {
-  군산: { x: 15, y: 0 },
-  김제: { x: 16, y: 6 },
-  전주: { x: -10, y: 10 },
-  완주: { x: 10, y: -20 },
-  익산: { x: 0, y: 4 },
-  무주: { x: 2, y: 4 },
-  진안: { x: 8, y: 2 },
-  장수: { x: 5, y: 8 },
-  임실: { x: 0, y: 8 },
-  순창: { x: 10, y: 12 },
-  정읍: { x: 0, y: 8 },
-  고창: { x: 15, y: 14 },
-  부안: { x: 10, y: 2 },
-  남원: { x: 2, y: 8 },
-};
-
-type Coord = [number, number];
-type Ring = Coord[];
-type Polygon = Ring[];
-
-const pad2 = (value: number) => String(value).padStart(2, '0');
-const formatCalendarDate = (date: Date) => {
-  const year = date.getFullYear();
-  const month = pad2(date.getMonth() + 1);
-  const day = pad2(date.getDate());
-  const week = calendarWeekNames[date.getDay()];
-
-  return `${year}.${month}.${day}(${week})`;
-};
-const createCalendarMonth = (year: number, month: number): CalendarMonth => {
-  const firstDate = new Date(year, month - 1, 1);
-  const lastDate = new Date(year, month, 0);
-  const dates: CalendarDate[] = [];
-
-  for (let index = 0; index < firstDate.getDay(); index += 1) {
-    dates.push({
-      key: `${year}-${month}-blank-${index}`,
-      date: null,
-      dateText: '',
-      dayName: '',
-      dayNumber: '',
-    });
-  }
-
-  for (let day = 1; day <= lastDate.getDate(); day += 1) {
-    const date = new Date(year, month - 1, day);
-    dates.push({
-      key: `${year}-${month}-${day}`,
-      date: formatCalendarDate(date),
-      dateText: `${year}.${pad2(month)}.${pad2(day)}`,
-      dayName: calendarWeekNames[date.getDay()],
-      dayNumber: pad2(day),
-    });
-  }
-
-  return {
-    label: `${year}년 ${month}월`,
-    dates,
-  };
-};
-
-const isCoord = (value: unknown): value is Coord => (
-  Array.isArray(value) && value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number'
-);
-const getRingArea = (ring: Ring) => {
-  if (ring.length < 3) return 0;
-
-  let area = 0;
-  for (let index = 0; index < ring.length; index += 1) {
-    const [x1, y1] = ring[index];
-    const [x2, y2] = ring[(index + 1) % ring.length];
-    area += x1 * y2 - x2 * y1;
-  }
-
-  return Math.abs(area / 2);
-};
-const toPolygonCoords = (polygon: unknown[]): Polygon | null => {
-  const rings = polygon
-    .map((ring) => (Array.isArray(ring) ? (ring as unknown[]).filter(isCoord) as Ring : null))
-    .filter((ring): ring is Ring => ring !== null && ring.length > 0);
-
-  return rings.length > 0 ? rings : null;
-};
-const getRenderablePolygons = (coordinates: unknown, type: string): Polygon[] => {
-  const raw: unknown[] = type === 'Polygon' ? [coordinates] : Array.isArray(coordinates) ? coordinates : [];
-  const valid = raw
-    .map((polygon) => (Array.isArray(polygon) ? toPolygonCoords(polygon) : null))
-    .filter((polygon): polygon is Polygon => polygon !== null && polygon[0] !== undefined && polygon[0].length >= 20 && getRingArea(polygon[0]) > 0);
-
-  if (valid.length === 0) return [];
-
-  const largest = Math.max(...valid.map((polygon) => getRingArea(polygon[0])));
-  return valid.filter((polygon) => getRingArea(polygon[0]) >= largest * 0.03);
-};
-const collectPoints = (coordinates: unknown): Coord[] => {
-  const result: Coord[] = [];
-  const stack: unknown[] = [coordinates];
-
-  while (stack.length > 0) {
-    const current = stack.pop();
-    if (!Array.isArray(current)) continue;
-    if (isCoord(current)) result.push(current);
-    else current.forEach((item) => stack.push(item));
-  }
-
-  return result;
-};
-const getLargestRingCenter = (
-  coordinates: unknown,
-  type: string,
-  transform: (point: Coord) => [number, number],
-) => {
-  const polygons = getRenderablePolygons(coordinates, type);
-  if (polygons.length === 0) return { x: svgWidth / 2, y: svgHeight / 2 };
-
-  const largest = polygons.reduce((a, b) => (getRingArea(b[0]) > getRingArea(a[0]) ? b : a));
-  const points = largest[0].map(transform);
-  const sum = points.reduce((acc, point) => ({ x: acc.x + point[0], y: acc.y + point[1] }), { x: 0, y: 0 });
-
-  return { x: sum.x / points.length, y: sum.y / points.length };
-};
-const makePath = (
-  coordinates: unknown,
-  type: string,
-  transform: (point: Coord) => [number, number],
-) => getRenderablePolygons(coordinates, type)
-  .map((polygon) => polygon
-    .map((ring) => `${ring.map((point, index) => {
-      const [x, y] = transform(point);
-      return `${index === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`;
-    }).join(' ')} Z`)
-    .join(' '))
-  .join(' ');
-const convertGeoJsonToSvgRegions = (geoJson: { features?: { properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } }[] }): SvgRegion[] => {
-  const features = (geoJson.features || []).filter((feature) => feature.properties.NAME_1 === 'Jeollabuk-do');
-  const allPoints = features.flatMap((feature) => getRenderablePolygons(feature.geometry.coordinates, feature.geometry.type).flatMap(collectPoints));
-
-  if (allPoints.length === 0) return [];
-
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-
-  allPoints.forEach(([x, y]) => {
-    if (x < minX) minX = x;
-    if (x > maxX) maxX = x;
-    if (y < minY) minY = y;
-    if (y > maxY) maxY = y;
-  });
-
-  const scale = Math.min((svgWidth - svgPadding * 2) / (maxX - minX), (svgHeight - svgPadding * 2) / (maxY - minY));
-  const offsetX = (svgWidth - (maxX - minX) * scale) / 2;
-  const offsetY = (svgHeight - (maxY - minY) * scale) / 2;
-  const transform = ([lng, lat]: Coord): [number, number] => [offsetX + (lng - minX) * scale, svgHeight - offsetY - (lat - minY) * scale];
-
-  return features
-    .map((feature, index) => {
-      const engName = String(feature.properties.NAME_2 || '');
-      const name = jeonbukNameMap[engName] || engName || `지역${index + 1}`;
-      const label = getLargestRingCenter(feature.geometry.coordinates, feature.geometry.type, transform);
-      const offset = labelOffset[name] || { x: 0, y: 0 };
-
-      return {
-        id: `${engName}-${index}`,
-        name,
-        d: makePath(feature.geometry.coordinates, feature.geometry.type, transform),
-        labelX: label.x + offset.x,
-        labelY: label.y + offset.y,
-      };
-    })
-    .sort((a, b) => jeonbukRegionOrder.indexOf(a.name) - jeonbukRegionOrder.indexOf(b.name));
-};
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8081/api';
+const API_ORIGIN_URL = API_BASE_URL.replace(/\/api\/?$/, '').replace(/\/$/, '');
 
 const resolveProfileImageSrc = (profileUrl?: string | null) => {
   if (!profileUrl) return '';
-  return profileUrl;
+  if (profileUrl.startsWith('data:') || profileUrl.startsWith('blob:')) return profileUrl;
+  if (/^https?:\/\//.test(profileUrl)) return profileUrl;
+
+  try {
+    return new URL(profileUrl, API_ORIGIN_URL).toString();
+  } catch {
+    return profileUrl;
+  }
 };
 
-const recentActivities: Activity[] = [
-  { title: '관심 목록 추가', desc: '전주 경기전을 관심 목록에 저장했습니다.', date: '2026.05.04 14:30', targetMenu: 'favorites' },
-  { title: '플래너 수정', desc: '전주 역사 산책 1박 2일의 DAY 2 일정을 수정했습니다.', date: '2026.05.03 18:15', targetMenu: 'planner' },
-  { title: '리뷰 작성', desc: '부안 채석강에 별점과 리뷰를 남겼습니다.', date: '2026.05.01 09:42', targetMenu: 'reviews' },
-];
+const withProfileCacheBuster = (profileUrl: string) => {
+  if (!profileUrl || profileUrl.startsWith('data:') || profileUrl.startsWith('blob:')) return profileUrl;
+
+  try {
+    const imageUrl = new URL(profileUrl);
+
+    if (imageUrl.pathname.includes('/uploads/profile') && !imageUrl.searchParams.has('v')) {
+      imageUrl.searchParams.set('_t', String(Date.now()));
+    }
+
+    return imageUrl.toString();
+  } catch {
+    return profileUrl;
+  }
+};
+
+const normalizeFavoriteTab = (item: FavoriteApiItem): FavoriteTab => {
+  const value = item.tab ?? item.categoryName ?? '';
+
+  if (value === '숙소') return '숙소';
+  if (value === '식당' || value === '음식점') return '식당';
+  if (value === '행사' || value === '축제') return '행사';
+
+  if (item.contentTypeId === 32 || item.categoryId === 4) return '숙소';
+  if (item.contentTypeId === 39 || item.categoryId === 2) return '식당';
+  if (item.contentTypeId === 15 || item.categoryId === 3) return '행사';
+
+  return '관광지';
+};
+
+const formatFavoriteDate = (value?: string | null) => {
+  if (!value) return '-';
+
+  const date = new Date(value);
+
+  if (!Number.isNaN(date.getTime())) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}.${month}.${day}`;
+  }
+
+  return value.slice(0, 10).replaceAll('-', '.');
+};
+
+const normalizeFavoritePlace = (item: FavoriteApiItem): FavoritePlace => {
+  const tab = normalizeFavoriteTab(item);
+
+  return {
+    id: item.favoriteId ?? item.id ?? item.contentId,
+    favoriteId: item.favoriteId ?? item.id,
+    contentId: item.contentId,
+    title: item.title,
+    tab,
+    type: tab,
+    region: item.region ?? item.addr1?.split(' ')[0] ?? '전북',
+    firstImage: item.firstImage ?? null,
+    addr1: item.addr1 ?? '',
+    savedAt: formatFavoriteDate(item.savedAt ?? item.createdAt),
+    memo: item.addr1 ?? '저장한 관심 장소입니다.',
+  };
+};
+
+const normalizeReview = (item: ReviewApiItem): Review => ({
+  id: item.reviewId ?? item.id ?? item.contentId ?? 0,
+  reviewId: item.reviewId ?? item.id,
+  contentId: item.contentId,
+  place: item.title ?? item.place ?? '장소 정보 없음',
+  rating: item.rating ?? 0,
+  body: item.content ?? item.body ?? '',
+  image: item.reviewImage ?? item.image ?? null,
+  createdAt: formatFavoriteDate(item.createdAt),
+  active: item.reviewActive ?? undefined,
+});
+
+const normalizeReportStatus = (status?: string | null): Report['status'] => {
+  if (status === '처리완료' || status === '완료' || status === 'DONE') return '처리완료';
+  if (status === '처리중' || status === '진행중' || status === 'PROCESSING') return '처리중';
+
+  return '접수';
+};
+
+const normalizeReportCategory = (category?: string | null): Report['category'] => {
+  if (category === '댓글' || category === 'COMMENT') return '댓글';
+
+  return '리뷰';
+};
+
+const normalizeReport = (item: ReportApiItem): Report => ({
+  id: item.reportId ?? item.id ?? item.reviewId ?? 0,
+  reportId: item.reportId ?? item.id,
+  reviewId: item.reviewId,
+  contentId: item.contentId,
+  target: item.title ?? item.target ?? '신고 대상 정보 없음',
+  reason: item.reason ?? '신고 사유가 없습니다.',
+  status: normalizeReportStatus(item.reportStatus ?? item.status),
+  category: normalizeReportCategory(item.reportType ?? item.type),
+  createdAt: formatFavoriteDate(item.createdAt),
+});
+
+const getFavoriteImageSrc = (place: FavoritePlace) => {
+  if (place.firstImage?.trim()) return place.firstImage;
+
+  if (place.tab === '식당') return '/travel/no-image-food.png';
+  if (place.tab === '행사') return '/travel/no-image-festival.png';
+  if (place.tab === '숙소') return '/travel/no-image-hotel.png';
+
+  return '/travel/no-image-attraction.png';
+};
 
 type DashboardProps = {
   onMoveMenu: (menuId: MenuId) => void;
+  favorites: FavoritePlace[];
+  favoritesLoading: boolean;
+  reviews: Review[];
+  reviewsLoading: boolean;
+  reports: Report[];
+  reportsLoading: boolean;
+};
+
+type FavoritesProps = {
+  favorites: FavoritePlace[];
+  favoritesLoading: boolean;
+  favoritesError: string;
 };
 
 type ProfileCardProps = {
@@ -587,46 +417,115 @@ type ProfileEditProps = {
 };
 
 export default function MyPage() {
-  const router = useRouter();
   const [activeMenu, setActiveMenu] = useState<MenuId>('dashboard');
   const [profile, setProfile] = useState<MyPageProfile | null>(null);
   const [profileImage, setProfileImage] = useState<ProfileImage | null>(null);
-  const [profileLoadState, setProfileLoadState] = useState<ProfileLoadState>('checking');
+  const [favorites, setFavorites] = useState<FavoritePlace[]>([]);
+  const [favoritesLoading, setFavoritesLoading] = useState(false);
+  const [favoritesError, setFavoritesError] = useState('');
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewsError, setReviewsError] = useState('');
+  const [reports, setReports] = useState<Report[]>([]);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsError, setReportsError] = useState('');
 
   const applyProfile = useCallback((nextProfile: MyPageProfile) => {
-    setProfile(nextProfile);
-    setProfileImage(
-      nextProfile.profile
-        ? {
-            name: '현재 프로필 이미지',
-            url: resolveProfileImageSrc(nextProfile.profile),
-          }
-        : null,
-    );
+    setProfile((prevProfile) => ({
+      ...nextProfile,
+      profile: typeof nextProfile.profile === 'undefined' ? prevProfile?.profile : nextProfile.profile,
+    }));
+
+    setProfileImage((prevImage) => {
+      if (typeof nextProfile.profile === 'undefined') return prevImage;
+      if (nextProfile.profile === null) return null;
+      if (!nextProfile.profile) return prevImage;
+
+      return {
+        name: '현재 프로필 이미지',
+        url: withProfileCacheBuster(resolveProfileImageSrc(nextProfile.profile)),
+      };
+    });
+  }, []);
+
+  const loadFavorites = useCallback(async () => {
+    try {
+      setFavoritesLoading(true);
+      setFavoritesError('');
+
+      const response = await axiosInstance.get<FavoritesResponse | FavoriteApiItem[]>('/mypage/favorites');
+      const responseData = response.data;
+      const list = Array.isArray(responseData)
+        ? responseData
+        : responseData.list ?? responseData.favorites ?? responseData.data ?? [];
+
+      setFavorites(list.map(normalizeFavoritePlace));
+    } catch (error) {
+      console.error('마이페이지 관심 목록 조회 실패', error);
+      setFavorites([]);
+      setFavoritesError('관심 목록을 불러오지 못했습니다.');
+    } finally {
+      setFavoritesLoading(false);
+    }
+  }, []);
+
+  const loadReviews = useCallback(async () => {
+    try {
+      setReviewsLoading(true);
+      setReviewsError('');
+
+      const response = await axiosInstance.get<ReviewsResponse | ReviewApiItem[]>('/mypage/reviews');
+      const responseData = response.data;
+      const list = Array.isArray(responseData)
+        ? responseData
+        : responseData.list ?? responseData.reviews ?? responseData.data ?? [];
+
+      setReviews(list.map(normalizeReview));
+    } catch (error) {
+      console.error('마이페이지 리뷰 조회 실패', error);
+      setReviews([]);
+      setReviewsError('리뷰 목록을 불러오지 못했습니다.');
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, []);
+
+  const loadReports = useCallback(async () => {
+    try {
+      setReportsLoading(true);
+      setReportsError('');
+
+      const response = await axiosInstance.get<ReportsResponse | ReportApiItem[]>('/mypage/reports');
+      const responseData = response.data;
+      const list = Array.isArray(responseData)
+        ? responseData
+        : responseData.list ?? responseData.reports ?? responseData.data ?? [];
+
+      setReports(list.map(normalizeReport));
+    } catch (error) {
+      console.error('마이페이지 신고내역 조회 실패', error);
+      setReports([]);
+      setReportsError('신고내역을 불러오지 못했습니다.');
+    } finally {
+      setReportsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
     const loadProfile = async () => {
-      const accessToken = localStorage.getItem('accessToken');
-
-      if (!accessToken) {
-        router.replace('/?loginError=' + encodeURIComponent('마이페이지는 로그인 후 이용할 수 있습니다.'));
-        return;
-      }
-
       try {
-        setProfileLoadState('loading');
         const response = await axiosInstance.get<MyPageProfile>('/mypage/profile');
         applyProfile(response.data);
-        setProfileLoadState('success');
       } catch (error) {
         console.error('마이페이지 프로필 조회 실패', error);
-        setProfileLoadState('error');
       }
     };
 
-    void loadProfile();
-  }, [applyProfile, router]);
+    loadProfile();
+    loadFavorites();
+    loadReviews();
+    loadReports();
+  }, [applyProfile, loadFavorites, loadReviews, loadReports]);
 
   const moveMenu = useCallback((menuId: MenuId) => {
     setActiveMenu(menuId);
@@ -640,17 +539,6 @@ export default function MyPage() {
 
   return (
     <main className={styles.page}>
-      {profileLoadState === 'checking' || profileLoadState === 'loading' ? (
-        <section className={styles.profileStatusBox}>
-          <strong>마이페이지 정보를 확인하는 중입니다.</strong>
-          <p>로그인 정보와 회원 프로필을 불러오고 있습니다.</p>
-        </section>
-      ) : profileLoadState === 'error' ? (
-        <section className={styles.profileStatusBox}>
-          <strong>마이페이지 정보를 불러오지 못했습니다.</strong>
-          <p>로그인 세션 또는 백엔드 API 응답을 확인해주세요.</p>
-        </section>
-      ) : (
 
       <div className={styles.layout}>
         <aside className={styles.sidebar}>
@@ -684,7 +572,17 @@ export default function MyPage() {
             </div>
           </div>
 
-          {activeMenu === 'dashboard' && <Dashboard onMoveMenu={moveMenu} />}
+          {activeMenu === 'dashboard' && (
+            <Dashboard
+              onMoveMenu={moveMenu}
+              favorites={favorites}
+              favoritesLoading={favoritesLoading}
+              reviews={reviews}
+              reviewsLoading={reviewsLoading}
+              reports={reports}
+              reportsLoading={reportsLoading}
+            />
+          )}
           {activeMenu === 'profile' && (
             <ProfileEdit
               profile={profile}
@@ -693,15 +591,32 @@ export default function MyPage() {
               onProfileImageChange={setProfileImage}
             />
           )}
-          {activeMenu === 'favorites' && <Favorites />}
+          {activeMenu === 'favorites' && (
+            <Favorites
+              favorites={favorites}
+              favoritesLoading={favoritesLoading}
+              favoritesError={favoritesError}
+            />
+          )}
           {activeMenu === 'planner' && <Planner />}
-          {activeMenu === 'reviews' && <Reviews />}
+          {activeMenu === 'reviews' && (
+            <Reviews
+              reviews={reviews}
+              reviewsLoading={reviewsLoading}
+              reviewsError={reviewsError}
+            />
+          )}
           {activeMenu === 'faq' && <FAQ />}
-          {activeMenu === 'reports' && <Reports />}
+          {activeMenu === 'reports' && (
+            <Reports
+              reports={reports}
+              reportsLoading={reportsLoading}
+              reportsError={reportsError}
+            />
+          )}
           {activeMenu === 'withdraw' && <Withdraw />}
         </section>
       </div>
-      )}
     </main>
   );
 }
@@ -721,8 +636,7 @@ function ColorToken({ name, label, value }: ColorTokenProps) {
 }
 
 function ProfileCard({ profile, profileImageUrl }: ProfileCardProps) {
-  const imageUrl = profileImageUrl ?? profile?.profile ?? undefined;
-  const fallbackText = profile?.nickname?.trim().slice(0, 1) || '회원';
+  const imageUrl = profileImageUrl ?? (profile?.profile ? withProfileCacheBuster(resolveProfileImageSrc(profile.profile)) : undefined);
 
   return (
     <div className={styles.profileCard}>
@@ -731,7 +645,7 @@ function ProfileCard({ profile, profileImageUrl }: ProfileCardProps) {
           {imageUrl ? (
             <img key={imageUrl} src={imageUrl} alt="프로필 이미지" className={styles.avatarImage} />
           ) : (
-            fallbackText
+            '이미지'
           )}
         </div>
       </div>
@@ -741,45 +655,36 @@ function ProfileCard({ profile, profileImageUrl }: ProfileCardProps) {
   );
 }
 
-function Dashboard({ onMoveMenu }: DashboardProps) {
+function Dashboard({ onMoveMenu, favorites, favoritesLoading, reviews, reviewsLoading, reports, reportsLoading }: DashboardProps) {
+  const pendingReportCount = reports.filter((report) => report.status !== '처리완료').length;
+
   return (
     <div className={styles.stack}>
       <div className={styles.statsGrid}>
-        <Stat title="관심 목록 수" value="12" tone="green" onClick={() => onMoveMenu('favorites')} />
-        <Stat title="작성 리뷰" value="7" tone="blue" onClick={() => onMoveMenu('reviews')} />
-        <Stat title="나의 여행 플래너" value="3" tone="gold" onClick={() => onMoveMenu('planner')} />
-        <Stat title="처리 대기 신고" value="2" tone="red" onClick={() => onMoveMenu('reports')} />
+        <Stat title="관심 목록 수" value={favoritesLoading ? '-' : String(favorites.length)} tone="green" onClick={() => onMoveMenu('favorites')} />
+        <Stat title="작성 리뷰" value={reviewsLoading ? '-' : String(reviews.length)} tone="blue" onClick={() => onMoveMenu('reviews')} />
+        <Stat title="나의 여행 플래너" value={String(planners.length)} tone="gold" onClick={() => onMoveMenu('planner')} />
+        <Stat title="처리 대기 신고" value={reportsLoading ? '-' : String(pendingReportCount)} tone="red" onClick={() => onMoveMenu('reports')} />
       </div>
-
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <h2>최근 활동</h2>
-        </div>
-        <div className={styles.activityList}>
-          {recentActivities.map((activity) => (
-            <button
-              key={`${activity.title}-${activity.date}`}
-              type="button"
-              className={styles.activityItem}
-              onClick={() => onMoveMenu(activity.targetMenu)}
-            >
-              <strong>{activity.title}</strong>
-              <p>{activity.desc}</p>
-              <span>{activity.date}</span>
-            </button>
-          ))}
-        </div>
-      </section>
 
             <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <h2>최근 관심 목록</h2>
           <button type="button" onClick={() => onMoveMenu('favorites')}>전체보기</button>
         </div>
-        <PlaceList />
+        <PlaceList
+          places={favorites.slice(0, 3)}
+          emptyMessage={favoritesLoading ? '관심 목록을 불러오는 중입니다.' : '최근 관심 목록이 없습니다.'}
+        />
       </section>
 
-      <Reviews compact onMoveMenu={onMoveMenu} />
+      <Reviews
+        compact
+        onMoveMenu={onMoveMenu}
+        reviews={reviews}
+        reviewsLoading={reviewsLoading}
+        reviewsError=""
+      />
     </div>
   );
 }
@@ -789,7 +694,7 @@ function ProfileEdit({ profile, onProfileChange, profileImage, onProfileImageCha
   const [nickname, setNickname] = useState(profile?.nickname ?? '');
   const [checkStatus, setCheckStatus] = useState<NicknameCheckStatus>('idle');
   const [checkMessage, setCheckMessage] = useState('닉네임은 한글, 영문, 숫자 2~12자만 사용할 수 있습니다.');
-  const [profileImageMessage, setProfileImageMessage] = useState('소셜 로그인 프로필 이미지가 기본으로 표시되며, jpg, png, webp 파일로 변경할 수 있습니다.');
+  const [profileImageMessage, setProfileImageMessage] = useState('jpg, png, webp 이미지만 업로드할 수 있습니다.');
   const [toast, setToast] = useState<ToastState>(null);
 
   useEffect(() => {
@@ -798,11 +703,6 @@ function ProfileEdit({ profile, onProfileChange, profileImage, onProfileImageCha
     setNickname(profile.nickname);
     setCheckStatus('idle');
     setCheckMessage('닉네임은 한글, 영문, 숫자 2~12자만 사용할 수 있습니다.');
-    setProfileImageMessage(
-      profile.profile
-        ? '소셜 로그인 또는 사용자가 설정한 프로필 이미지가 표시됩니다.'
-        : '현재 등록된 프로필 이미지가 없습니다. jpg, png, webp 파일로 등록할 수 있습니다.',
-    );
   }, [profile]);
 
   const validateNickname = (value: string) => {
@@ -955,7 +855,6 @@ function ProfileEdit({ profile, onProfileChange, profileImage, onProfileImageCha
         }
 
         onProfileChange(response.data.profile);
-        window.dispatchEvent(new Event('profileUpdated'));
       }
 
       if (isProfileImageChanged && profileImage?.file) {
@@ -989,7 +888,6 @@ function ProfileEdit({ profile, onProfileChange, profileImage, onProfileImageCha
         }
 
         onProfileChange(imageResponse.data.profile);
-        window.dispatchEvent(new Event('profileUpdated'));
       }
 
       setCheckStatus('idle');
@@ -1048,44 +946,32 @@ function ProfileEdit({ profile, onProfileChange, profileImage, onProfileImageCha
         </small>
       </label>
 
-      <div className={styles.field}>
+      <label className={styles.field}>
         <span>프로필 이미지</span>
-        <div className={styles.profileImageEditor}>
-          <div className={styles.profilePreview} aria-label="프로필 이미지 미리보기">
-            {profileImage?.url ? (
-              <img key={profileImage.url} src={profileImage.url} alt="프로필 이미지 미리보기" />
-            ) : (
-              <span>{profile?.nickname?.trim().slice(0, 1) || '회원'}</span>
-            )}
+        {profileImage && (
+          <div className={styles.profilePreview} aria-label="선택한 프로필 이미지 미리보기">
+            <img key={profileImage.url} src={profileImage.url} alt="선택한 프로필 이미지" />
           </div>
-
-          <div className={styles.profileImageControls}>
-            <div className={styles.inputRow}>
-              <input
-                type="text"
-                readOnly
-                value={profileImage?.name ?? ''}
-                placeholder={profile?.profile ? '현재 프로필 이미지' : '등록된 프로필 이미지 없음'}
-              />
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className={styles.hiddenFileInput}
-                onChange={handleProfileImageSelect}
-              />
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                첨부파일
-              </button>
-            </div>
-            <small>{profileImageMessage}</small>
-          </div>
+        )}
+        <div className={styles.inputRow}>
+          <input type="text" readOnly value={profileImage?.name ?? ''} placeholder="선택된 파일 없음" />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className={styles.hiddenFileInput}
+            onChange={handleProfileImageSelect}
+          />
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            첨부파일
+          </button>
         </div>
-      </div>
+        <small>{profileImageMessage}</small>
+      </label>
 
       <div className={styles.actions}>
         <button type="submit" className={styles.primaryButton}>수정완료</button>
@@ -1094,13 +980,13 @@ function ProfileEdit({ profile, onProfileChange, profileImage, onProfileImageCha
   );
 }
 
-function Favorites() {
+function Favorites({ favorites, favoritesLoading, favoritesError }: FavoritesProps) {
   const [activeTab, setActiveTab] = useState<FavoriteTab>('관광지');
   const [currentPage, setCurrentPage] = useState(1);
   const tabs: FavoriteTab[] = ['관광지', '숙소', '식당', '행사'];
   const pageSize = 4;
-  const filteredPlaces = favoritePlaces.filter((place) => place.tab === activeTab);
-  const totalPages = Math.ceil(filteredPlaces.length / pageSize);
+  const filteredPlaces = favorites.filter((place) => place.tab === activeTab);
+  const totalPages = Math.max(1, Math.ceil(filteredPlaces.length / pageSize));
   const pagedPlaces = filteredPlaces.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const handleTabChange = (tab: FavoriteTab) => {
@@ -1122,26 +1008,53 @@ function Favorites() {
           </button>
         ))}
       </div>
-      <PlaceList places={pagedPlaces} />
-      <Pagination currentPage={currentPage} totalPages={totalPages} onChange={setCurrentPage} />
+      {favoritesError ? (
+        <div className={styles.emptyMiniState}>
+          <strong>{favoritesError}</strong>
+          <span>백엔드 관심 목록 API와 로그인 토큰 상태를 확인해주세요.</span>
+        </div>
+      ) : (
+        <>
+          <PlaceList
+            places={pagedPlaces}
+            emptyMessage={favoritesLoading ? '관심 목록을 불러오는 중입니다.' : `${activeTab} 관심 목록이 없습니다.`}
+          />
+          <Pagination currentPage={currentPage} totalPages={totalPages} onChange={setCurrentPage} />
+        </>
+      )}
     </section>
   );
 }
 
-function PlaceList({ places = favoritePlaces.slice(0, 3) }: PlaceListProps) {
+function PlaceList({ places = [], emptyMessage = '표시할 관심 목록이 없습니다.' }: PlaceListProps) {
+  if (places.length === 0) {
+    return (
+      <div className={styles.emptyMiniState}>
+        <strong>{emptyMessage}</strong>
+        <span>관심 목록 API 연동 후 저장한 장소가 표시됩니다.</span>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.placeList}>
       {places.map((place) => (
         <article key={place.id} className={styles.placeItem}>
           <div className={styles.thumbnail}>
-            <Bookmark size={22} />
+            <img
+              src={getFavoriteImageSrc(place)}
+              alt={`${place.title} 이미지`}
+              onError={(event) => {
+                event.currentTarget.src = '/travel/no-image-attraction.png';
+              }}
+            />
           </div>
           <div>
             <h3>{place.title}</h3>
             <p>
               {place.region} · 관심 등록 {place.savedAt}
             </p>
-            <small>{place.memo}</small>
+            <small>{place.memo || place.addr1}</small>
           </div>
           <span className={`${styles.typeBadge} ${styles[`type${place.type}`]}`}>{place.type}</span>
         </article>
@@ -1150,7 +1063,27 @@ function PlaceList({ places = favoritePlaces.slice(0, 3) }: PlaceListProps) {
   );
 }
 
-function Reviews({ compact = false, onMoveMenu }: ReviewsProps) {
+function Reviews({ compact = false, onMoveMenu, reviews, reviewsLoading, reviewsError }: ReviewsProps) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const [expandedReviewIds, setExpandedReviewIds] = useState<number[]>([]);
+  const pageSize = 5;
+  const totalPages = Math.max(1, Math.ceil(reviews.length / pageSize));
+  const pagedReviews = reviews.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const visibleReviews = compact ? reviews.slice(0, 3) : pagedReviews;
+
+  useEffect(() => {
+    setCurrentPage(1);
+    setExpandedReviewIds([]);
+  }, [reviews]);
+
+  const toggleReviewBody = (reviewId: number) => {
+    setExpandedReviewIds((prevIds) => (
+      prevIds.includes(reviewId)
+        ? prevIds.filter((id) => id !== reviewId)
+        : [...prevIds, reviewId]
+    ));
+  };
+
   return (
     <section className={styles.panel}>
       <div className={styles.panelHeader}>
@@ -1162,19 +1095,75 @@ function Reviews({ compact = false, onMoveMenu }: ReviewsProps) {
         )}
       </div>
       <div className={styles.reviewList}>
-        {reviews.map((review) => (
-          <article key={review.place} className={styles.reviewItem}>
-            <div className={styles.stars}>
-              {Array.from({ length: review.rating }).map((_, index) => (
-                <Star key={index} size={15} fill="currentColor" />
-              ))}
-            </div>
-            <h3>{review.place}</h3>
-            <p>{review.body}</p>
-            {!compact && <button type="button" className={styles.textButton}>상세 페이지로 이동</button>}
-          </article>
-        ))}
+        {reviewsError ? (
+          <div className={styles.emptyMiniState}>
+            <strong>{reviewsError}</strong>
+            <span>백엔드 리뷰 API와 로그인 토큰 상태를 확인해주세요.</span>
+          </div>
+        ) : visibleReviews.length > 0 ? (
+          visibleReviews.map((review) => (
+            <article key={`${review.id}-${review.createdAt}`} className={styles.reviewItem}>
+              <div className={`${styles.reviewContent} ${review.image ? '' : styles.reviewContentNoImage}`}>
+                {review.image && (
+                  <img
+                    src={resolveProfileImageSrc(review.image)}
+                    alt={`${review.place} 리뷰 이미지`}
+                    className={styles.reviewImage}
+                  />
+                )}
+
+                <div className={styles.reviewBody}>
+                  {review.rating > 0 && (
+                    <div className={styles.stars}>
+                      {Array.from({ length: review.rating }).map((_, index) => (
+                        <Star key={index} size={15} fill="currentColor" />
+                      ))}
+                    </div>
+                  )}
+                  <div className={styles.reviewMetaRow}>
+                    <h3>{review.place}</h3>
+                    <span>{review.createdAt}</span>
+                  </div>
+                  <p className={compact ? styles.compactReviewText : !expandedReviewIds.includes(review.id) ? styles.collapsedReviewText : ''}>
+                    {review.body || '작성한 리뷰 내용이 없습니다.'}
+                  </p>
+                  <div className={styles.reviewActions}>
+                    {!compact && review.body.length > 120 && (
+                      <button
+                        type="button"
+                        className={styles.textButton}
+                        onClick={() => toggleReviewBody(review.id)}
+                      >
+                        {expandedReviewIds.includes(review.id) ? '접기' : '더보기'}
+                      </button>
+                    )}
+
+                    {!compact && review.contentId && (
+                      <button
+                        type="button"
+                        className={styles.reviewDetailButton}
+                        onClick={() => {
+                          window.location.href = `/travel/${review.contentId}`;
+                        }}
+                      >
+                        상세 페이지로 이동
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </article>
+          ))
+        ) : (
+          <div className={styles.emptyMiniState}>
+            <strong>{reviewsLoading ? '리뷰 목록을 불러오는 중입니다.' : compact ? '최근 작성 리뷰가 없습니다.' : '작성한 리뷰가 없습니다.'}</strong>
+            <span>{reviewsLoading ? '잠시만 기다려주세요.' : '리뷰를 작성하면 이곳에 표시됩니다.'}</span>
+          </div>
+        )}
       </div>
+      {!compact && !reviewsError && reviews.length > pageSize && (
+        <Pagination currentPage={currentPage} totalPages={totalPages} onChange={setCurrentPage} />
+      )}
     </section>
   );
 }
@@ -1202,7 +1191,7 @@ function Planner() {
     title: '',
     period: '날짜를 선택해주세요',
     status: '비공개',
-    region: '지역을 선택해주세요.',
+    region: '지역 미선택',
     theme: '테마 미선택',
     updatedAt: '',
     desc: '',
@@ -1313,6 +1302,10 @@ function Planner() {
                   <span>{planner.status}</span>
                   <small>{planner.period}</small>
                 </div>
+                <div className={styles.plannerTagRow}>
+                  <em>{planner.region}</em>
+                  <em>{planner.theme}</em>
+                </div>
                 <strong>{planner.title}</strong>
                 <p>{planner.desc}</p>
                 <div className={styles.plannerMeta}>
@@ -1329,8 +1322,8 @@ function Planner() {
 
             {filteredPlanners.length === 0 && (
               <div className={styles.emptyPanel}>
-                <h2>검색 결과가 없습니다.</h2>
-                <p>필터를 전체로 바꾸거나 다른 검색어를 입력해주세요.</p>
+                <h2>등록된 플래너가 없습니다.</h2>
+                <p>플래너 API 연동 후 사용자의 여행 플래너가 표시됩니다.</p>
               </div>
             )}
           </div>
@@ -1361,70 +1354,10 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
   const [isEditMode, setIsEditMode] = useState(isCreateMode);
   const [editDays, setEditDays] = useState<Planner['days']>(planner.days);
   const [editPeriod, setEditPeriod] = useState(planner.period);
-  const [editRegion, setEditRegion] = useState(
-    planner.region === '지역 미선택' || planner.region === '지역을 선택해주세요.' ? '' : planner.region,
-  );
-  const [isPublic, setIsPublic] = useState(planner.status === '공개');
   const [scheduleModal, setScheduleModal] = useState<PlannerScheduleModal>(null);
   const [travelAddSource, setTravelAddSource] = useState<TravelAddSource>('찜 목록');
   const [travelKeywordFilter, setTravelKeywordFilter] = useState<TravelKeywordFilter>('전체');
   const [travelSearchKeyword, setTravelSearchKeyword] = useState('');
-  const [calendarStartDate, setCalendarStartDate] = useState('');
-  const [calendarEndDate, setCalendarEndDate] = useState('');
-  const [calendarMonthIndex, setCalendarMonthIndex] = useState(0);
-  const [mapRegions, setMapRegions] = useState<SvgRegion[]>([]);
-  const calendarMonths: CalendarMonth[] = useMemo(() => [
-    createCalendarMonth(2026, 5),
-    createCalendarMonth(2026, 6),
-    createCalendarMonth(2026, 7),
-  ], []);
-  const currentCalendarMonth = calendarMonths[calendarMonthIndex];
-  const getDateValue = (date: string) => Number(date.replace(/\D/g, '').slice(0, 8));
-  const parseCalendarDate = (date: string) => {
-    const [year, month, day] = date
-      .slice(0, 10)
-      .split('.')
-      .map(Number);
-
-    return new Date(year, month - 1, day);
-  };
-  const getTripDayCount = (startDate: string, endDate?: string) => {
-    if (!startDate) return 1;
-    if (!endDate) return 1;
-
-    const start = parseCalendarDate(startDate);
-    const end = parseCalendarDate(endDate);
-    const diff = Math.floor((end.getTime() - start.getTime()) / 86400000);
-
-    return Math.max(diff + 1, 1);
-  };
-  const syncDayCountWithPeriod = (targetCount: number) => {
-    setEditDays((prevDays) => {
-      const nextDays = prevDays.slice(0, targetCount).map(([, ...places], index) => [
-        `DAY ${index + 1}`,
-        ...places,
-      ] as [string, ...string[]]);
-
-      for (let index = nextDays.length; index < targetCount; index += 1) {
-        nextDays.push([`DAY ${index + 1}`]);
-      }
-
-      return nextDays.length > 0 ? nextDays : [['DAY 1']];
-    });
-  };
-
-  useEffect(() => {
-    fetch('/maps/jeonbuk.json')
-      .then((response) => {
-        if (!response.ok) throw new Error('전북 지도 데이터를 불러오지 못했습니다.');
-        return response.json();
-      })
-      .then((data) => setMapRegions(convertGeoJsonToSvgRegions(data)))
-      .catch((error) => {
-        console.error(error);
-        setMapRegions([]);
-      });
-  }, []);
 
   const addDay = () => {
     const nextDay = `DAY ${editDays.length + 1}`;
@@ -1456,46 +1389,11 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
     setScheduleModal(null);
   };
 
-  const selectPeriodDate = (date: string) => {
-    if (!calendarStartDate || calendarEndDate) {
-      setCalendarStartDate(date);
-      setCalendarEndDate('');
-      return;
-    }
-
-    if (calendarStartDate === date) {
-      setCalendarEndDate('');
-      return;
-    }
-
-    if (getDateValue(date) < getDateValue(calendarStartDate)) {
-      setCalendarStartDate(date);
-      setCalendarEndDate('');
-      return;
-    }
-
-    setCalendarEndDate(date);
-  };
-  const applyCalendarPeriod = () => {
-    if (!calendarStartDate) return;
-
-    setEditPeriod(calendarEndDate ? `${calendarStartDate} - ${calendarEndDate}` : calendarStartDate);
-    syncDayCountWithPeriod(getTripDayCount(calendarStartDate, calendarEndDate));
-    setScheduleModal(null);
-  };
   const addPlaceCandidates = [
     ...favoritePlaces
       .slice(0, 16)
       .map((place) => ({ name: place.title, source: '찜 목록' as const, tab: place.tab, type: place.type, region: place.region })),
     ...travelCandidates.map((item) => ({ ...item, tab: '관광지' as const, region: '전북 추천' })),
-    { name: '전주 덕진공원', source: '검색' as const, tab: '관광지' as const, type: '자연' as const, region: '전주시 덕진구' },
-    { name: '정읍 내장산', source: '검색' as const, tab: '관광지' as const, type: '자연' as const, region: '정읍시 내장동' },
-    { name: '전주 한옥호텔 담', source: '검색' as const, tab: '숙소' as const, type: '한옥' as const, region: '전주시 완산구' },
-    { name: '군산 월명동 카페', source: '검색' as const, tab: '식당' as const, type: '카페' as const, region: '군산시 월명동' },
-    { name: '전주 야시장 행사', source: '검색' as const, tab: '행사' as const, type: '야간행사' as const, region: '전주시 완산구' },
-    { name: '진안 마이산', source: 'AI 추천' as const, tab: '관광지' as const, type: '자연' as const, region: '진안군 마령면' },
-    { name: '김제 벽골제', source: 'AI 추천' as const, tab: '관광지' as const, type: '문화재' as const, region: '김제시 부량면' },
-    { name: '완주 숲속 펜션', source: 'AI 추천' as const, tab: '숙소' as const, type: '펜션' as const, region: '완주군 동상면' },
   ];
   const filteredAddPlaceCandidates = addPlaceCandidates.filter((item) => {
     const matchesSource = item.source === travelAddSource;
@@ -1513,15 +1411,15 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
           <div className={styles.modalTopActions}>
             <label className={styles.visibilityToggle}>
               <span>플래너 공개</span>
-              <input type="checkbox" checked={isPublic} onChange={(event) => setIsPublic(event.target.checked)} />
+              <input type="checkbox" defaultChecked={planner.status === '공개'} />
               <em aria-hidden="true" />
             </label>
             <button type="button" onClick={onClose}>닫기</button>
           </div>
         </div>
 
-        <div className={`${styles.detailHero} ${isEditMode ? styles.detailHeroEditing : ''}`}>
-          <div className={styles.detailHeroMain}>
+        <div className={styles.detailHero}>
+          <div>
             <p>{isCreateMode ? '새 플래너' : `${planner.status} 플래너`}</p>
             {isEditMode ? (
               <div className={styles.plannerEditHero}>
@@ -1531,38 +1429,12 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
                 </label>
                 <label>
                   <span>여행 기간</span>
-                  <button
-                    type="button"
-                    className={styles.dateSelectButton}
-                    onClick={() => {
-                      const [startDate = '', endDate = ''] = editPeriod.split(' - ');
-                      setCalendarStartDate(startDate === '날짜를 선택해주세요' ? '' : startDate);
-                      setCalendarEndDate(endDate);
-                      setScheduleModal({ type: 'calendar' });
-                    }}
-                  >
-                    <CalendarDays size={16} />
-                    {editPeriod}
-                  </button>
-                </label>
-                <label>
-                  <span>여행 지역</span>
-                  <select
-                    className={styles.regionSelectBox}
-                    value={editRegion}
-                    onChange={(event) => setEditRegion(event.target.value)}
-                  >
-                    <option value="">지역을 선택해주세요.</option>
-                    {jeonbukRegions.map((region) => (
-                      <option key={region.name} value={region.name}>
-                        {region.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span>플래너 설명</span>
-                  <textarea defaultValue={planner.desc} aria-label="플래너 설명 수정" />
+                  <input
+                    type="text"
+                    value={editPeriod}
+                    onChange={(event) => setEditPeriod(event.target.value)}
+                    placeholder="예: 2026.05.20 - 2026.05.21"
+                  />
                 </label>
               </div>
             ) : (
@@ -1571,63 +1443,22 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
                 <span>{editPeriod}</span>
               </>
             )}
-            {!isEditMode && (
-              <div className={styles.plannerTagRow}>
-                <em>{planner.region}</em>
-                <em>{planner.theme}</em>
-                <em>최근 수정 {planner.updatedAt}</em>
-              </div>
-            )}
+            <div className={styles.plannerTagRow}>
+              <em>{planner.region}</em>
+              <em>{planner.theme}</em>
+              <em>최근 수정 {planner.updatedAt}</em>
+            </div>
           </div>
-
-          {isEditMode && (
-            <aside className={styles.plannerMapPanel}>
-              <div>
-                <strong>전북 지역 선택</strong>
-                <p>지도에서 지역을 클릭해 대표 여행지를 빠르게 선택할 수 있습니다.</p>
-              </div>
-              <div className={styles.jeonbukMiniMap}>
-                {mapRegions.length > 0 ? (
-                  <svg
-                    className={styles.jeonbukRealMap}
-                    viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-                    role="img"
-                    aria-label="전북 지역 선택 지도"
-                  >
-                    {mapRegions.map((region) => (
-                      <g
-                        key={region.id}
-                        className={`${styles.mapRegionGroup} ${editRegion === region.name ? styles.mapRegionActive : ''}`}
-                        onClick={() => setEditRegion(region.name)}
-                      >
-                        <path className={styles.mapRegionPath} d={region.d} />
-                      </g>
-                    ))}
-                    {mapRegions.map((region) => (
-                      <text
-                        key={`label-${region.id}`}
-                        x={region.labelX}
-                        y={region.labelY}
-                        className={styles.mapRegionText}
-                      >
-                        {region.name}
-                      </text>
-                    ))}
-                  </svg>
-                ) : (
-                  <div className={styles.mapLoadingText}>지도 데이터를 불러오는 중입니다.</div>
-                )}
-              </div>
-            </aside>
-          )}
         </div>
 
-        {!isEditMode && (
-          <div className={styles.plannerDescBox}>
-            <strong>플래너 설명</strong>
+        <div className={styles.plannerDescBox}>
+          <strong>플래너 설명</strong>
+          {isEditMode ? (
+            <textarea defaultValue={planner.desc} aria-label="플래너 설명 수정" />
+          ) : (
             <p>{planner.desc}</p>
-          </div>
-        )}
+          )}
+        </div>
 
         <div className={styles.plannerSummaryGrid}>
           <div>
@@ -1639,7 +1470,7 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
             <span>등록 장소</span>
           </div>
           <div>
-            <strong>{isPublic ? '공개' : '비공개'}</strong>
+            <strong>{planner.status}</strong>
             <span>공개 상태</span>
           </div>
         </div>
@@ -1689,6 +1520,12 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
                   )}
                 </div>
               ))}
+              {places.length === 0 && (
+                <div className={styles.emptyMiniState}>
+                  <strong>등록된 일정이 없습니다.</strong>
+                  <span>일정 추가 API 연동 후 장소를 추가할 수 있습니다.</span>
+                </div>
+              )}
               {isEditMode && (
                 <button
                   type="button"
@@ -1723,114 +1560,9 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
           <div className={styles.innerModalOverlay}>
             <section className={styles.innerModal}>
               <div className={styles.panelHeader}>
-                <h2>
-                  {scheduleModal.type === 'calendar' && '여행 기간 선택'}
-                  {scheduleModal.type === 'addPlace' && '일정 추가'}
-                </h2>
+                <h2>일정 추가</h2>
                 <button type="button" onClick={() => setScheduleModal(null)}>닫기</button>
               </div>
-
-              {scheduleModal.type === 'calendar' && (
-                <>
-                  <p className={styles.modalHelpText}>시작일을 먼저 선택하고, 종료일을 선택한 뒤 적용하세요. 하루 일정이면 시작일만 선택하면 됩니다.</p>
-                  <div className={styles.calendarMonthBar}>
-                    <button
-                      type="button"
-                      onClick={() => setCalendarMonthIndex(Math.max(calendarMonthIndex - 1, 0))}
-                      disabled={calendarMonthIndex === 0}
-                    >
-                      이전
-                    </button>
-                    <select
-                      value={calendarMonthIndex}
-                      onChange={(event) => setCalendarMonthIndex(Number(event.target.value))}
-                      aria-label="달력 월 선택"
-                    >
-                      {calendarMonths.map((month, index) => (
-                        <option key={month.label} value={index}>
-                          {month.label}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => setCalendarMonthIndex(Math.min(calendarMonthIndex + 1, calendarMonths.length - 1))}
-                      disabled={calendarMonthIndex === calendarMonths.length - 1}
-                    >
-                      다음
-                    </button>
-                  </div>
-                  <div className={styles.periodSummary}>
-                    <div>
-                      <span>시작일</span>
-                      <strong>{calendarStartDate || '선택 전'}</strong>
-                    </div>
-                    <div>
-                      <span>종료일</span>
-                      <strong>{calendarEndDate || '선택 전'}</strong>
-                    </div>
-                  </div>
-                  <div className={styles.weekHeader} aria-hidden="true">
-                    {['일', '월', '화', '수', '목', '금', '토'].map((week) => (
-                      <span
-                        key={week}
-                        className={week === '일' ? styles.sundayText : week === '토' ? styles.saturdayText : ''}
-                      >
-                        {week}
-                      </span>
-                    ))}
-                  </div>
-                  <div className={styles.calendarGrid}>
-                    {currentCalendarMonth.dates.map((dateCell) => {
-                      if (!dateCell.date) {
-                        return <span key={dateCell.key} className={styles.calendarBlank} aria-hidden="true" />;
-                      }
-
-                      const isStart = calendarStartDate === dateCell.date;
-                      const isEnd = calendarEndDate === dateCell.date;
-                      const hasRange = Boolean(calendarStartDate && calendarEndDate);
-                      const isBetween = hasRange
-                        && getDateValue(calendarStartDate) < getDateValue(dateCell.date)
-                        && getDateValue(dateCell.date) < getDateValue(calendarEndDate);
-                      const isSundayOrHoliday = dateCell.dayName === '일' || holidayDateValues.has(dateCell.dateText);
-                      const isSaturday = dateCell.dayName === '토';
-
-                      return (
-                        <button
-                          key={dateCell.key}
-                          type="button"
-                          className={`${isStart ? styles.selectedStartDate : ''} ${isEnd ? styles.selectedEndDate : ''} ${isBetween ? styles.selectedBetweenDate : ''} ${isSundayOrHoliday ? styles.holidayDate : ''} ${isSaturday ? styles.saturdayDate : ''}`}
-                          onClick={() => selectPeriodDate(dateCell.date as string)}
-                        >
-                          <strong>{dateCell.dayNumber}</strong>
-                          {isStart && <em>시작</em>}
-                          {isEnd && <em>종료</em>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className={styles.calendarActions}>
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      onClick={() => {
-                        setCalendarStartDate('');
-                        setCalendarEndDate('');
-                      }}
-                    >
-                      초기화
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.primaryButton}
-                      onClick={applyCalendarPeriod}
-                      disabled={!calendarStartDate}
-                    >
-                      기간 적용
-                    </button>
-                  </div>
-                </>
-              )}
 
               {scheduleModal.type === 'addPlace' && (
                 <>
@@ -1929,7 +1661,7 @@ function FAQ() {
   );
 }
 
-function Reports() {
+function Reports({ reports, reportsLoading, reportsError }: ReportsProps) {
   const [statusFilter, setStatusFilter] = useState<ReportStatusFilter>('전체');
   const statusFilters: ReportStatusFilter[] = ['전체', '접수', '처리중', '처리완료'];
   const filteredReports = reports.filter((report) => statusFilter === '전체' || report.status === statusFilter);
@@ -1957,24 +1689,29 @@ function Reports() {
       </div>
 
       <div className={styles.reportList}>
-        {filteredReports.map((report) => (
-          <article key={`${report.target}-${report.createdAt}`} className={styles.reportItem}>
-            <div>
-              <div className={styles.reportTitleRow}>
-                <strong>{report.target}</strong>
-                <em className={`${styles.categoryBadge} ${styles[`category${report.category}`]}`}>{report.category}</em>
-              </div>
-              <p>신고 사유: {report.reason}</p>
-              <span>{report.createdAt}</span>
-            </div>
-            <em className={`${styles.reportStatus} ${styles[`status${report.status}`]}`}>{report.status}</em>
-          </article>
-        ))}
-
-        {filteredReports.length === 0 && (
+        {reportsError ? (
           <div className={styles.emptyPanel}>
-            <h2>해당 상태의 신고내역이 없습니다.</h2>
-            <p>다른 상태를 선택해서 신고 처리 현황을 확인할 수 있습니다.</p>
+            <h2>{reportsError}</h2>
+            <p>백엔드 신고내역 API와 로그인 토큰 상태를 확인해주세요.</p>
+          </div>
+        ) : filteredReports.length > 0 ? (
+          filteredReports.map((report) => (
+            <article key={`${report.id}-${report.createdAt}`} className={styles.reportItem}>
+              <div>
+                <div className={styles.reportTitleRow}>
+                  <strong>{report.target}</strong>
+                  <em className={`${styles.categoryBadge} ${styles[`category${report.category}`]}`}>{report.category}</em>
+                </div>
+                <p>{report.reason}</p>
+                <span>{report.createdAt}</span>
+              </div>
+              <em className={`${styles.reportStatus} ${styles[`status${report.status}`]}`}>{report.status}</em>
+            </article>
+          ))
+        ) : (
+          <div className={styles.emptyPanel}>
+            <h2>{reportsLoading ? '신고내역을 불러오는 중입니다.' : '신고내역이 없습니다.'}</h2>
+            <p>{reportsLoading ? '잠시만 기다려주세요.' : '신고내역이 있으면 처리 현황이 이곳에 표시됩니다.'}</p>
           </div>
         )}
       </div>
@@ -1983,11 +1720,9 @@ function Reports() {
 }
 
 function Withdraw() {
-  const router = useRouter();
   const [isAgreed, setIsAgreed] = useState(false);
   const [toast, setToast] = useState<ToastState>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const showToast = (nextToast: Exclude<ToastState, null>) => {
     setToast(nextToast);
@@ -2009,37 +1744,12 @@ function Withdraw() {
     setShowConfirmModal(true);
   };
 
-  const handleWithdrawConfirm = async () => {
-    if (isSubmitting) return;
-
-    setIsSubmitting(true);
-
-    try {
-      const response = await axiosInstance.delete<WithdrawResponse>('/mypage/member');
-
-      if (!response.data.success) {
-        showToast({
-          type: 'error',
-          message: response.data.message || '회원탈퇴 처리에 실패했습니다.',
-        });
-        return;
-      }
-
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      window.dispatchEvent(new Event('tokenUpdated'));
-
-      setShowConfirmModal(false);
-      router.replace(response.data.redirectUrl || '/');
-    } catch (error) {
-      console.error('회원탈퇴 실패', error);
-      showToast({
-        type: 'error',
-        message: '회원탈퇴 요청 중 오류가 발생했습니다.',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+  const handleWithdrawConfirm = () => {
+    setShowConfirmModal(false);
+    showToast({
+      type: 'success',
+      message: '회원탈퇴 요청이 접수되었습니다.',
+    });
   };
 
   return (
@@ -2077,20 +1787,10 @@ function Withdraw() {
             </div>
             <p>정말 회원탈퇴를 진행하시겠습니까? 탈퇴 후에는 관심 목록, 플래너, 리뷰 데이터를 복구할 수 없습니다.</p>
             <div className={styles.modalBottomActions}>
-              <button
-                type="button"
-                className={styles.backButton}
-                onClick={handleWithdrawConfirm}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? '처리 중' : '탈퇴 진행'}
+              <button type="button" className={styles.backButton} onClick={handleWithdrawConfirm}>
+                탈퇴 진행
               </button>
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={() => setShowConfirmModal(false)}
-                disabled={isSubmitting}
-              >
+              <button type="button" className={styles.secondaryButton} onClick={() => setShowConfirmModal(false)}>
                 취소
               </button>
             </div>
