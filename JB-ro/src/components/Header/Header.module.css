@@ -222,3 +222,64 @@
   background: #f5f2ec;
   border-color: #ccc;
 }
+
+.guideOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.guideModal {
+  width: min(420px, 100%);
+  padding: 28px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.18);
+}
+
+.guideModal strong {
+  display: block;
+  color: var(--color-text-main);
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.guideModal p {
+  margin: 12px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.guideActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.guideActions button {
+  min-width: 96px;
+  padding: 11px 18px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.guideCancelBtn {
+  border: 1px solid var(--color-border);
+  background: #fff;
+  color: var(--color-text-muted);
+}
+
+.guideLoginBtn {
+  border: 1px solid var(--color-primary-green);
+  background: var(--color-primary-green);
+  color: #fff;
+}
