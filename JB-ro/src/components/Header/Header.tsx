@@ -8,6 +8,7 @@ import styles from './Header.module.css';
 interface UserInfo {
   nickname: string;
   profileImg: string | null;
+  role: string;
 }
 
 interface MyPageProfile {
@@ -27,6 +28,7 @@ const decodeTokenUserInfo = (token: string): UserInfo | null => {
     return {
       nickname: payload.nickname || '회원',
       profileImg: payload.profileImg || payload.profile || null,
+      role: payload.role || 'USER',
     };
   } catch {
     return null;
@@ -79,6 +81,7 @@ const Header = () => {
         setUserInfo({
           nickname: response.data.nickname || tokenUserInfo.nickname,
           profileImg: response.data.profile || null,
+          role: tokenUserInfo.role,
         });
       } catch (error) {
         console.error('헤더 프로필 조회 실패', error);
@@ -159,9 +162,13 @@ const Header = () => {
               </li>
 
               <li>
-                <Link href="/MyPage" onClick={handleMyPageClick}>
-                  마이페이지
-                </Link>
+                {userInfo?.role === 'ADMIN' ? (
+                  <Link href="/AdminPage">관리자페이지</Link>
+                ) : (
+                  <Link href="/MyPage" onClick={handleMyPageClick}>
+                    마이페이지
+                  </Link>
+                )}
               </li>
             </ul>
           </nav>
