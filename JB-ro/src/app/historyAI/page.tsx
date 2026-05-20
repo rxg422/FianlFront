@@ -1,22 +1,33 @@
 'use client';
+
 import { useState, useRef, useEffect } from 'react';
 import styles from './HistoryAI.module.css';
 import { Send, Bot } from 'lucide-react';
 import api from '@/utils/api'; // getGeminiResponse는 삭제합니다.
 
 interface Message {
-  id: number;
+  id: string;
   sender: 'user' | 'bot';
   text: string;
 }
 
+// React key 중복 방지를 위한 고유 ID 생성 함수
+const createMessageId = () => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+
+  return `${Date.now()}-${Math.random()}`;
+};
+
 const History = () => {
   const [messages, setMessages] = useState<Message[]>([
-    { id: 1, sender: 'bot', text: '안녕하세요! 전북 역사 AI 챗봇입니다. 원하시는 시대나 인물, 지역에 대해 무엇이든 물어보세요.' },
+    { id: createMessageId(), sender: 'bot', text: '안녕하세요! 전북 역사 AI 챗봇입니다. 원하시는 시대나 인물, 지역에 대해 무엇이든 물어보세요.' },
   ]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messageAreaRef = useRef<HTMLDivElement>(null);
+  const hasLoadedHistoryRef = useRef(false);
 
   const suggestions = [
     '후백제를 세운 견훤은 어떤 사람이야?',
@@ -25,24 +36,32 @@ const History = () => {
     '조선왕조 발상지 유적지 추천해줘',
   ];
 
+  // 채팅창 내부 스크롤만 맨 아래로 이동
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = messageAreaRef.current;
+    if (!el) return;
+
+    el.scrollTop = el.scrollHeight;
   };
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, isLoading]);
 
   // [이전 내역 불러오기] - 기존 백엔드 API 유지
   useEffect(() => {
+    // Next.js 개발 모드에서 useEffect가 두 번 실행되어 내역이 중복 추가되는 것을 방지
+    if (hasLoadedHistoryRef.current) return;
+    hasLoadedHistoryRef.current = true;
+
     const loadHistory = async () => {
       try {
         const response = await api.get('/api/chat/history');
         if (response.data && response.data.length > 0) {
           const historyMsgs: Message[] = [];
-          response.data.forEach((item: any) => {
-            historyMsgs.push({ id: Math.random(), sender: 'user', text: item.question });
-            historyMsgs.push({ id: Math.random(), sender: 'bot', text: item.answer });
+          response.data.forEach((item: any, index: number) => {
+            historyMsgs.push({ id: `history-${index}-user-${createMessageId()}`, sender: 'user', text: item.question });
+            historyMsgs.push({ id: `history-${index}-bot-${createMessageId()}`, sender: 'bot', text: item.answer });
           });
           setMessages(prev => [...prev, ...historyMsgs]);
         }
@@ -60,7 +79,7 @@ const History = () => {
     if (!text.trim() || isLoading) return;
 
     // 1. 화면에 사용자 메시지 즉시 추가
-    const userMsgId = Date.now();
+    const userMsgId = createMessageId();
     setMessages(prev => [...prev, { id: userMsgId, sender: 'user', text }]);
     setInputText('');
     setIsLoading(true);
@@ -76,7 +95,7 @@ const History = () => {
       const aiReply = response.data.answer; 
 
       setMessages(prev => [...prev, {
-        id: Date.now() + 1,
+        id: createMessageId(),
         sender: 'bot',
         text: aiReply,
       }]);
@@ -84,7 +103,7 @@ const History = () => {
     } catch (error) {
       console.error("에이전트 응답 에러:", error);
       setMessages(prev => [...prev, {
-        id: Date.now() + 1,
+        id: createMessageId(),
         sender: 'bot',
         text: "죄송합니다. 서버와 연결할 수 없습니다. 잠시 후 다시 시도해주세요.",
       }]);
@@ -104,7 +123,7 @@ const History = () => {
           </div>
         </header>
 
-        <div className={styles.messageArea}>
+        <div className={styles.messageArea} ref={messageAreaRef}>
           {messages.map((msg) => (
             <div key={msg.id} className={`${styles.messageWrapper} ${msg.sender === 'user' ? styles.isUser : styles.isBot}`}>
               {msg.sender === 'bot' && <div className={styles.botIcon}><Bot size={18} /></div>}
@@ -118,14 +137,13 @@ const History = () => {
               <div className={styles.messageBubble}>역사 기록을 찾는 중입니다...</div>
             </div>
           )}
-          <div ref={messagesEndRef} />
         </div>
 
         <div className={styles.inputArea}>
           <div className={styles.suggestions}>
-            {suggestions.map((s, idx) => (
+            {suggestions.map((s) => (
               <button 
-                key={idx} 
+                key={s} 
                 onClick={() => handleSendMessage(s)} 
                 className={styles.suggestBtn}
                 disabled={isLoading}
