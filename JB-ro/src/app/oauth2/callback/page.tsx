@@ -8,8 +8,8 @@ function OAuth2CallbackContent() {
   const router = useRouter();
 
   // 원시값으로 추출 → 의존성 배열에서 searchParams 객체 참조 불안정 문제 해결
-  const accessToken = searchParams.get('accessToken');
-  const refreshToken = searchParams.get('refreshToken');
+  const accessToken = searchParams.get('accessToken') ?? searchParams.get('token') ?? searchParams.get('access_token') ?? searchParams.get('jwt');
+  const refreshToken = searchParams.get('refreshToken') ?? searchParams.get('refresh_token');
   const error = searchParams.get('error');
 
   useEffect(() => {
@@ -53,7 +53,10 @@ function OAuth2CallbackContent() {
     const handleMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       if (event.data.type === 'OAUTH2_TOKEN') {
-        handleToken(event.data.accessToken, event.data.refreshToken);
+        handleToken(
+          event.data.accessToken ?? event.data.token ?? event.data.access_token ?? event.data.jwt,
+          event.data.refreshToken ?? event.data.refresh_token,
+        );
       }
     };
 
