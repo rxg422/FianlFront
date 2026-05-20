@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import styles from './AiDetail.module.css';
+import api from '@/utils/api';
 
 /* =========================
  * 타입 정의
@@ -241,6 +242,11 @@ export default function AiDetailPage({
     );
   }
 
+  const savePlan = () => {
+    alert("플래너에 저장되었습니다.");
+    api.post('api/ai/insertAIPlan', plan);
+  }
+
   return (
     <>
       {/* 카카오맵 SDK */}
@@ -363,7 +369,7 @@ export default function AiDetailPage({
             </div>
 
             {/* 저장 버튼 */}
-            <button className={styles.saveBtn}>
+            <button className={styles.saveBtn} onClick={savePlan}>
               <Heart size={18} fill="white" />
               내 플래너에 추가하기
             </button>
