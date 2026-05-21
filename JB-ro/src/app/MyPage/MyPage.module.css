@@ -1039,6 +1039,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 16px;
+  margin-top: 16px;
 }
 
 .plannerSummaryGrid > div {
@@ -1257,7 +1258,9 @@
 
 .plannerCard strong {
   grid-column: 1 / -1;
-  font-size: 17px;
+  color: var(--text);
+  font-size: 22px;
+  line-height: 1.32;
 }
 
 .plannerCard p {
@@ -1353,6 +1356,39 @@
   display: block;
   margin-top: 8px;
   color: var(--muted);
+}
+
+.plannerDetailInfo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.plannerDetailInfo > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(43, 92, 69, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.plannerDetailInfo small,
+.plannerDetailInfo strong {
+  display: block;
+}
+
+.plannerDetailInfo small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.plannerDetailInfo strong {
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 14px;
 }
 
 .detailHero .plannerTagRow {
@@ -1523,6 +1559,32 @@
   box-shadow: 0 0 0 3px rgba(31, 107, 74, 0.14);
 }
 
+.selectedRegionList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.selectedRegionList button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid rgba(31, 107, 74, 0.24);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.selectedRegionList span {
+  margin: 0;
+  color: var(--danger);
+}
+
 .dateSelectButton {
   display: inline-flex;
   align-items: center;
@@ -1548,10 +1610,10 @@
 
 .plannerMapPanel {
   display: grid;
-  grid-template-rows: auto minmax(340px, 1fr);
+  grid-template-rows: minmax(260px, 1fr);
   gap: 12px;
-  min-height: 460px;
-  padding: 16px;
+  min-height: 330px;
+  padding: 14px;
   border-radius: 8px;
   background: linear-gradient(150deg, #24543f, #2f6b50);
   color: #ffffff;
@@ -1581,8 +1643,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 300px;
-  padding: 10px;
+  min-height: 260px;
+  padding: 8px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.1);
 }
@@ -1590,7 +1652,7 @@
 .jeonbukRealMap {
   width: 100%;
   height: 100%;
-  min-height: 300px;
+  min-height: 260px;
   display: block;
   overflow: visible;
 }
@@ -1963,8 +2025,87 @@
   box-shadow: 0 0 0 3px rgba(31, 107, 74, 0.14);
 }
 
+.aiRecommendActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -2px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #c7ded2;
+  border-radius: 8px;
+  background: #eef7f2;
+}
+
+.aiRecommendActions span {
+  margin: 0;
+  color: #2b5f48;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.aiRecommendActions button {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.aiRecommendActions button:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
 .modalChoiceList button {
   padding: 14px;
+}
+
+.modalChoiceList .candidatePlaceCard {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+  padding: 10px;
+}
+
+.candidatePlaceCard img {
+  width: 92px;
+  height: 82px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--bg);
+}
+
+.candidatePlaceCard > span {
+  min-width: 0;
+  align-self: center;
+}
+
+.candidatePlaceCard em,
+.candidatePlaceCard small {
+  display: block;
+}
+
+.candidatePlaceCard em {
+  margin-top: 5px;
+  color: var(--primary);
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.candidatePlaceCard small {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
 }
 
 .modalChoiceList strong {
@@ -2074,24 +2215,34 @@
   place-items: center;
   width: 76px;
   height: 56px;
+  border: 1px solid var(--border);
   border-radius: 8px;
   color: #ffffff;
+  background: #f3f4f6;
+  overflow: hidden;
+}
+
+.dayPlaceThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .thumbTone0 {
-  background: linear-gradient(135deg, #2b5c45, #6f9f80);
+  background: #eef7f2;
 }
 
 .thumbTone1 {
-  background: linear-gradient(135deg, #d4a84b, #e8c97a);
+  background: #fff7db;
 }
 
 .thumbTone2 {
-  background: linear-gradient(135deg, #c8a87a, #e8c87a);
+  background: #f4efe7;
 }
 
 .thumbTone3 {
-  background: linear-gradient(135deg, #7a5c2e, #d4a850);
+  background: #eef2f7;
 }
 
 .dayPlace button {
@@ -2106,6 +2257,296 @@
 
 .dayPlace button:hover {
   background: var(--danger-soft);
+}
+
+.aiPlanHeaderCard {
+  position: relative;
+  margin-bottom: 30px;
+  padding: 30px;
+  border: 1px solid #eeeeee;
+  border-radius: 15px;
+  background: #ffffff;
+}
+
+.aiPlanHeaderCard h1 {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.aiPlanHeaderCard p {
+  margin: 0;
+  color: #4b5563;
+  line-height: 1.65;
+}
+
+.aiPlanMainContent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 30px;
+  align-items: start;
+}
+
+.aiPlanItinerarySection {
+  min-width: 0;
+}
+
+.aiPlanDayGroup {
+  margin-bottom: 40px;
+}
+
+.aiPlanDayHeader {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.aiPlanDayLabel {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 15px;
+  border-radius: 999px;
+  background: #1b5e3a;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.aiPlanPlaceList {
+  display: grid;
+  gap: 20px;
+}
+
+.aiPlanPlaceItem {
+  display: grid;
+  gap: 10px;
+}
+
+.aiPlanCategoryIcon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.aiPlanPlaceCard {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid #eeeeee;
+  border-radius: 12px;
+  background: #ffffff;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  cursor: pointer;
+}
+
+.aiPlanPlaceCard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+}
+
+.aiPlanPlaceCard img {
+  width: 180px;
+  height: 120px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  background: var(--bg);
+}
+
+.aiPlanPlaceInfo {
+  min-width: 0;
+  flex: 1;
+  padding: 15px;
+}
+
+.aiPlanPlaceInfo h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 800;
+}
+
+.aiPlanPlaceInfo p {
+  margin: 0;
+  color: #666666;
+  line-height: 1.55;
+}
+
+.aiPlanPlaceMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.aiPlanPlaceMeta span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #eef7f2;
+  color: #1b5e3a;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.aiPlanHeartIcon {
+  flex: 0 0 auto;
+  color: #c8a040;
+}
+
+.aiPlanSidebar {
+  position: sticky;
+  top: 12px;
+}
+
+.aiPlanSideCard {
+  margin-bottom: 20px;
+  padding: 20px;
+  border: 1px solid #eeeeee;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.aiPlanSideTitle {
+  display: inline-block;
+  margin: 0 0 14px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #1b5e3a;
+  color: #1f2937;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.aiPlanSideCard p {
+  margin: 8px 0 0;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.aiPlanLegend {
+  display: grid;
+  gap: 8px;
+}
+
+.aiPlanLegend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.aiPlanLegend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+}
+
+.aiPlanLegendTone0 {
+  background: #e53935;
+}
+
+.aiPlanLegendTone1 {
+  background: #1e88e5;
+}
+
+.aiPlanLegendTone2 {
+  background: #43a047;
+}
+
+.aiPlanLegendTone3 {
+  background: #fb8c00;
+}
+
+.aiPlanTipBox {
+  padding: 20px;
+  border: 1px solid #c2e0cf;
+  border-radius: 12px;
+  background: #eef7f2;
+}
+
+.aiPlanTipBox h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.aiPlanTipBox ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aiPlanTipBox li {
+  color: #4b6356;
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: 700;
+}
+
+.aiPlanMapPlaceholder {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 300px;
+  overflow: hidden;
+  border: 1px solid #d9e5dd;
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, rgba(31, 107, 74, 0.08) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(31, 107, 74, 0.08) 1px, transparent 1px),
+    #f4f8f5;
+  background-size: 34px 34px;
+  color: #6b7280;
+  text-align: center;
+}
+
+.aiPlanMapPlaceholder span {
+  padding: 0 18px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.aiPlanKakaoMap {
+  width: 100%;
+  height: 300px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #eeeeee;
+}
+
+.aiPlanMapList {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.aiPlanMapList span {
+  display: block;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.45;
+  word-break: keep-all;
 }
 
 .addSmallButton {
@@ -2159,7 +2600,8 @@
 }
 
 .plannerModal {
-  width: min(1040px, 100%);
+  width: min(1200px, 100%);
+  background: #f8f9fa;
 }
 
 .candidateItem {
@@ -2281,7 +2723,12 @@
   .plannerSummaryGrid,
   .plannerToolbar,
   .plannerList,
-  .detailHeroEditing {
+  .detailHeroEditing,
+  .aiPlanMainContent {
+    grid-template-columns: 1fr;
+  }
+
+  .plannerDetailInfo {
     grid-template-columns: 1fr;
   }
 
@@ -2339,6 +2786,19 @@
   .dayCardActions {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .aiPlanSidebar {
+    position: static;
+  }
+
+  .aiPlanPlaceCard {
+    display: grid;
+  }
+
+  .aiPlanPlaceCard img {
+    width: 100%;
+    height: 180px;
   }
 
   .calendarGrid {

@@ -2,6 +2,7 @@
 
 import axiosInstance from '@/utils/axiosInstance';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Script from 'next/script';
 import {
   Bookmark,
   CalendarDays,
@@ -106,14 +107,180 @@ type Planner = {
   region: string;
   theme: string;
   updatedAt: string;
+  createdTime: string;
   desc: string;
   days: [string, ...string[]][];
+  placeDetailsByName: Record<string, PlannerPlaceDetail>;
+};
+
+type PlannerPlaceDetail = {
+  contentId?: number;
+  title: string;
+  image?: string | null;
+  address?: string | null;
+  description?: string | null;
+  category?: string | null;
+  region?: string | null;
+  visitOrder?: number | null;
+  mapX?: number | null;
+  mapY?: number | null;
+};
+
+type PlannerRoutePoint = {
+  day: string;
+  title: string;
+  order: number;
+  mapX: number;
+  mapY: number;
+};
+
+type PlannerApiPlace = {
+  contentId?: number | null;
+  content_id?: number | null;
+  title?: string | null;
+  name?: string | null;
+  placeTitle?: string | null;
+  contentTitle?: string | null;
+  firstImage?: string | null;
+  firstImage2?: string | null;
+  image?: string | null;
+  addr1?: string | null;
+  address?: string | null;
+  region?: string | null;
+  categoryName?: string | null;
+  contentTypeName?: string | null;
+  visitOrder?: number | null;
+  mapX?: number | string | null;
+  mapY?: number | string | null;
+  map_x?: number | string | null;
+  map_y?: number | string | null;
+  description?: string | null;
+  tourPlace?: {
+    contentId?: number | null;
+    content_id?: number | null;
+    title?: string | null;
+    firstImage?: string | null;
+    firstImage2?: string | null;
+    image?: string | null;
+    addr1?: string | null;
+    address?: string | null;
+    region?: string | null;
+    categoryName?: string | null;
+    contentTypeName?: string | null;
+    mapX?: number | string | null;
+    mapY?: number | string | null;
+    map_x?: number | string | null;
+    map_y?: number | string | null;
+  } | null;
+};
+
+type PlannerApiDay = {
+  dayNo?: number | null;
+  day?: number | null;
+  dayTitle?: string | null;
+  places?: PlannerApiPlace[] | null;
+  placePlans?: PlannerApiPlace[] | null;
+  placeList?: PlannerApiPlace[] | null;
+};
+
+type PlannerApiItem = {
+  plannerId?: number;
+  id?: number;
+  no?: number;
+  userId?: number;
+  user_id?: number;
+  isPublic?: 'Y' | 'N' | boolean | string | null;
+  is_public?: 'Y' | 'N' | boolean | string | null;
+  title?: string | null;
+  description?: string | null;
+  status?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  region?: string | string[] | null;
+  regions?: string[] | string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+  createdTime?: string | null;
+  created_time?: string | null;
+  CREATED_TIME?: string | null;
+  days?: [string, ...string[]][] | PlannerApiDay[];
+  dayPlans?: PlannerApiDay[];
+};
+
+type PlannersResponse = {
+  success?: boolean;
+  list?: PlannerApiItem[];
+  planners?: PlannerApiItem[];
+  data?: PlannerApiItem[];
+};
+
+type PlannerDetailResponse = {
+  success?: boolean;
+  planner?: PlannerApiItem;
+  data?: PlannerApiItem;
+  detail?: PlannerApiItem;
+  item?: PlannerApiItem;
+};
+
+type PlannerSavePayload = {
+  title: string;
+  description: string;
+  isPublic: 'Y' | 'N';
+  status: string;
+  regions: string[];
+  startDate?: string;
+  endDate?: string;
+  days: {
+    dayNo: number;
+    places: {
+      visitOrder: number;
+      contentId: number;
+      title: string;
+      description?: string;
+    }[];
+  }[];
+};
+
+type PlannerSaveResponse = {
+  success?: boolean;
+  message?: string;
+  planner?: PlannerApiItem;
+  data?: PlannerApiItem;
 };
 
 type TravelCandidate = {
+  id: number;
+  contentId: number;
   name: string;
-  source: 'AI 추천' | '찜 목록' | '검색';
+  source: '찜 목록' | '검색' | 'AI추천';
+  tab: FavoriteTab;
   type: FavoriteType;
+  region: string;
+  image?: string | null;
+  address?: string | null;
+  reason?: string | null;
+};
+
+type PlannerPlaceApiItem = {
+  contentId: number;
+  title: string;
+  contentTypeId?: number;
+  categoryId?: number;
+  categoryName?: string | null;
+  firstImage?: string | null;
+  firstImage2?: string | null;
+  image?: string | null;
+  addr1?: string | null;
+  region?: string | null;
+  description?: string | null;
+  reason?: string | null;
+};
+
+type PlannerPlaceResponse = {
+  success?: boolean;
+  list?: PlannerPlaceApiItem[];
+  places?: PlannerPlaceApiItem[];
+  data?: PlannerPlaceApiItem[];
 };
 
 type Review = {
@@ -206,19 +373,46 @@ type ReportsProps = {
   reportsError: string;
 };
 
+type PlannerProps = {
+  favorites: FavoritePlace[];
+  planners: Planner[];
+  plannersLoading: boolean;
+  plannersError: string;
+  onReload: () => Promise<void>;
+};
+
 type PlannerDetailModalProps = {
   planner: Planner;
+  favorites: FavoritePlace[];
   onClose: () => void;
-  onComplete: () => void;
+  onComplete: (payload: PlannerSavePayload, plannerId: number) => Promise<void>;
   variant?: 'detail' | 'create';
 };
 
 type PlannerScheduleModal =
   | { type: 'addPlace'; day: string }
+  | { type: 'calendar' }
   | null;
 
-type TravelAddSource = '찜 목록' | '검색' | 'AI 추천';
+type TravelAddSource = '찜 목록' | '검색' | 'AI추천';
 type TravelKeywordFilter = '전체' | FavoriteTab;
+
+type CalendarMonth = {
+  label: string;
+  dates: string[];
+};
+
+type SvgRegion = {
+  id: string;
+  name: string;
+  d: string;
+  labelX: number;
+  labelY: number;
+};
+
+type Coord = [number, number];
+type Ring = Coord[];
+type Polygon = Ring[];
 
 type StatProps = {
   title: string;
@@ -258,8 +452,80 @@ const menuItems: MenuItem[] = [
 ];
 
 const favoritePlaces: FavoritePlace[] = [];
-const planners: Planner[] = [];
 const travelCandidates: TravelCandidate[] = [];
+
+const JEONBUK_NAME_MAP: Record<string, string> = {
+  Buan: '부안',
+  Gimje: '김제',
+  Gochang: '고창',
+  Gunsan: '군산',
+  Iksan: '익산',
+  Imsil: '임실',
+  Jangsu: '장수',
+  Jeongeup: '정읍',
+  Jeonju: '전주',
+  Jinan: '진안',
+  Muju: '무주',
+  Namwon: '남원',
+  Sunchang: '순창',
+  Wanju: '완주',
+};
+const JEONBUK_REGION_ORDER = ['군산', '익산', '완주', '진안', '무주', '김제', '전주', '부안', '정읍', '임실', '장수', '고창', '순창', '남원'];
+const SVG_WIDTH = 760;
+const SVG_HEIGHT = 620;
+const SVG_PADDING = 24;
+const LABEL_OFFSET: Record<string, { x: number; y: number }> = {
+  군산: { x: 15, y: 0 },
+  김제: { x: 16, y: 6 },
+  전주: { x: -10, y: 10 },
+  완주: { x: 10, y: -20 },
+  익산: { x: 0, y: 4 },
+  무주: { x: 2, y: 4 },
+  진안: { x: 8, y: 2 },
+  장수: { x: 5, y: 8 },
+  임실: { x: 0, y: 8 },
+  순창: { x: 10, y: 12 },
+  정읍: { x: 0, y: 8 },
+  고창: { x: 15, y: 14 },
+  부안: { x: 10, y: 2 },
+  남원: { x: 2, y: 8 },
+};
+const plannerRegionOptions = JEONBUK_REGION_ORDER;
+const calendarWeekNames = ['일', '월', '화', '수', '목', '금', '토'];
+const PLANNER_DEFAULT_IMAGE = '/planner/planImg.png';
+const DEFAULT_MAP_CENTER = {
+  lat: 35.8242,
+  lng: 127.148,
+};
+const PLANNER_DAY_COLORS = [
+  '#e53935',
+  '#1e88e5',
+  '#43a047',
+  '#fb8c00',
+  '#8e24aa',
+  '#00acc1',
+  '#6d4c41',
+];
+
+const createCalendarMonth = (year: number, month: number): CalendarMonth => {
+  const firstDate = new Date(year, month - 1, 1);
+  const lastDate = new Date(year, month, 0);
+  const dates = Array.from({ length: firstDate.getDay() }, () => '');
+
+  for (let day = 1; day <= lastDate.getDate(); day += 1) {
+    const currentDate = new Date(year, month - 1, day);
+    const monthText = String(month).padStart(2, '0');
+    const dayText = String(day).padStart(2, '0');
+    const weekName = calendarWeekNames[currentDate.getDay()];
+
+    dates.push(`${year}.${monthText}.${dayText}(${weekName})`);
+  }
+
+  return {
+    label: `${year}년 ${month}월`,
+    dates,
+  };
+};
 
 const allowedProfileImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8081/api';
@@ -291,6 +557,143 @@ const withProfileCacheBuster = (profileUrl: string) => {
   } catch {
     return profileUrl;
   }
+};
+
+const isCoord = (value: unknown): value is Coord => (
+  Array.isArray(value) &&
+  value.length >= 2 &&
+  typeof value[0] === 'number' &&
+  typeof value[1] === 'number'
+);
+
+const getRingArea = (ring: Ring) => {
+  if (ring.length < 3) return 0;
+  let area = 0;
+
+  for (let index = 0; index < ring.length; index += 1) {
+    const [x1, y1] = ring[index];
+    const [x2, y2] = ring[(index + 1) % ring.length];
+    area += x1 * y2 - x2 * y1;
+  }
+
+  return Math.abs(area / 2);
+};
+
+const toPolygonCoords = (polygon: unknown[]): Polygon | null => {
+  const rings = polygon
+    .map((ring) => (Array.isArray(ring) ? ring.filter(isCoord) : null))
+    .filter((ring): ring is Ring => ring !== null && ring.length > 0);
+
+  return rings.length > 0 ? rings : null;
+};
+
+const getRenderablePolygons = (coordinates: unknown, type: string): Polygon[] => {
+  const rawPolygons: unknown[] = type === 'Polygon' ? [coordinates] : Array.isArray(coordinates) ? coordinates : [];
+  const validPolygons = rawPolygons
+    .map((polygon) => (Array.isArray(polygon) ? toPolygonCoords(polygon) : null))
+    .filter((polygon): polygon is Polygon => polygon !== null && polygon[0] !== undefined && polygon[0].length >= 20 && getRingArea(polygon[0]) > 0);
+
+  if (validPolygons.length === 0) return [];
+
+  const largestArea = Math.max(...validPolygons.map((polygon) => getRingArea(polygon[0])));
+  return validPolygons.filter((polygon) => getRingArea(polygon[0]) >= largestArea * 0.03);
+};
+
+const collectPoints = (coordinates: unknown): Coord[] => {
+  const result: Coord[] = [];
+  const stack: unknown[] = [coordinates];
+
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (!Array.isArray(current)) continue;
+
+    if (isCoord(current)) {
+      result.push(current);
+    } else {
+      current.forEach((item) => stack.push(item));
+    }
+  }
+
+  return result;
+};
+
+const getLargestRingCenter = (
+  coordinates: unknown,
+  type: string,
+  transform: (point: Coord) => [number, number],
+) => {
+  const polygons = getRenderablePolygons(coordinates, type);
+  if (polygons.length === 0) return { x: SVG_WIDTH / 2, y: SVG_HEIGHT / 2 };
+
+  const largest = polygons.reduce((acc, polygon) => (getRingArea(polygon[0]) > getRingArea(acc[0]) ? polygon : acc));
+  const points = largest[0].map(transform);
+  if (points.length === 0) return { x: SVG_WIDTH / 2, y: SVG_HEIGHT / 2 };
+
+  const sum = points.reduce((acc, point) => ({ x: acc.x + point[0], y: acc.y + point[1] }), { x: 0, y: 0 });
+  return { x: sum.x / points.length, y: sum.y / points.length };
+};
+
+const makePath = (
+  coordinates: unknown,
+  type: string,
+  transform: (point: Coord) => [number, number],
+) => getRenderablePolygons(coordinates, type)
+  .map((polygon) => polygon
+    .map((ring) => `${ring
+      .map((point, index) => {
+        const [x, y] = transform(point);
+        return `${index === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`;
+      })
+      .join(' ')} Z`)
+    .join(' '))
+  .join(' ');
+
+const convertGeoJsonToSvgRegions = (geoJson: {
+  features: { properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } }[];
+}): SvgRegion[] => {
+  const features = (geoJson.features || []).filter((feature) => feature.properties.NAME_1 === 'Jeollabuk-do');
+  const allPoints = features.flatMap((feature) => (
+    getRenderablePolygons(feature.geometry.coordinates, feature.geometry.type).flatMap(collectPoints)
+  ));
+
+  if (allPoints.length === 0) return [];
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  allPoints.forEach(([x, y]) => {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  });
+
+  const scale = Math.min((SVG_WIDTH - SVG_PADDING * 2) / (maxX - minX), (SVG_HEIGHT - SVG_PADDING * 2) / (maxY - minY));
+  const offsetX = (SVG_WIDTH - (maxX - minX) * scale) / 2;
+  const offsetY = (SVG_HEIGHT - (maxY - minY) * scale) / 2;
+  const transform = ([lng, lat]: Coord): [number, number] => [
+    offsetX + (lng - minX) * scale,
+    SVG_HEIGHT - offsetY - (lat - minY) * scale,
+  ];
+
+  return features
+    .map((feature, index) => {
+      const englishName = String(feature.properties.NAME_2 || '');
+      const name = JEONBUK_NAME_MAP[englishName] || englishName || `지역${index + 1}`;
+      const label = getLargestRingCenter(feature.geometry.coordinates, feature.geometry.type, transform);
+      const offset = LABEL_OFFSET[name] || { x: 0, y: 0 };
+
+      return {
+        id: `${englishName}-${index}`,
+        name,
+        d: makePath(feature.geometry.coordinates, feature.geometry.type, transform),
+        labelX: label.x + offset.x,
+        labelY: label.y + offset.y,
+      };
+    })
+    .sort((a, b) => JEONBUK_REGION_ORDER.indexOf(a.name) - JEONBUK_REGION_ORDER.indexOf(b.name));
 };
 
 const normalizeFavoriteTab = (item: FavoriteApiItem): FavoriteTab => {
@@ -340,6 +743,201 @@ const normalizeFavoritePlace = (item: FavoriteApiItem): FavoritePlace => {
     memo: item.addr1 ?? '저장한 관심 장소입니다.',
   };
 };
+
+const normalizePlannerPublicStatus = (value?: PlannerApiItem['isPublic']): PlannerStatus => {
+  if (value === true || value === 'Y' || value === 'y' || value === 'true' || value === '공개') return '공개';
+
+  return '비공개';
+};
+
+const normalizePlannerDate = (value?: string | null) => {
+  if (!value) return '';
+  return value.slice(0, 10).replaceAll('-', '.');
+};
+
+const makePlannerPeriod = (item: PlannerApiItem) => {
+  const startDate = normalizePlannerDate(item.startDate);
+  const endDate = normalizePlannerDate(item.endDate);
+
+  if (startDate && endDate && startDate !== endDate) return `${startDate} - ${endDate}`;
+  if (startDate) return startDate;
+
+  return '기간 미정';
+};
+
+const normalizePlannerRegions = (value?: PlannerApiItem['regions'], fallback?: PlannerApiItem['region']) => {
+  const rawValue = value ?? fallback;
+
+  if (Array.isArray(rawValue)) return rawValue.filter(Boolean).join(', ');
+  if (typeof rawValue === 'string' && rawValue.trim()) return rawValue;
+
+  return '지역 미선택';
+};
+
+const getPlannerPlaceTitle = (place: PlannerApiPlace) => (
+  place.title
+  ?? place.name
+  ?? place.placeTitle
+  ?? place.contentTitle
+  ?? place.tourPlace?.title
+  ?? ''
+);
+
+const normalizeCoordinate = (value?: number | string | null) => {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string' && value.trim()) {
+    const parsedValue = Number(value);
+    return Number.isFinite(parsedValue) ? parsedValue : null;
+  }
+
+  return null;
+};
+
+const normalizePlannerPlaceDetail = (place: PlannerApiPlace, index: number): PlannerPlaceDetail | null => {
+  const title = getPlannerPlaceTitle(place);
+
+  if (!title) return null;
+
+  return {
+    contentId: place.contentId ?? place.content_id ?? place.tourPlace?.contentId ?? place.tourPlace?.content_id ?? undefined,
+    title,
+    image: place.firstImage ?? place.firstImage2 ?? place.image ?? place.tourPlace?.firstImage ?? place.tourPlace?.firstImage2 ?? place.tourPlace?.image ?? null,
+    address: place.addr1 ?? place.address ?? place.tourPlace?.addr1 ?? place.tourPlace?.address ?? null,
+    description: place.description ?? null,
+    category: place.categoryName ?? place.contentTypeName ?? place.tourPlace?.categoryName ?? place.tourPlace?.contentTypeName ?? null,
+    region: place.region ?? place.tourPlace?.region ?? null,
+    visitOrder: place.visitOrder ?? index + 1,
+    mapX: normalizeCoordinate(place.mapX ?? place.map_x ?? place.tourPlace?.mapX ?? place.tourPlace?.map_x),
+    mapY: normalizeCoordinate(place.mapY ?? place.map_y ?? place.tourPlace?.mapY ?? place.tourPlace?.map_y),
+  };
+};
+
+const normalizePlannerPlaceDetails = (item: PlannerApiItem): Record<string, PlannerPlaceDetail> => {
+  const days = item.days ?? item.dayPlans;
+  const details: Record<string, PlannerPlaceDetail> = {};
+
+  if (!Array.isArray(days) || days.length === 0 || Array.isArray(days[0])) return details;
+
+  days.forEach((day) => {
+    if (Array.isArray(day)) return;
+
+    const rawPlaces = day.places ?? day.placePlans ?? day.placeList ?? [];
+
+    rawPlaces.forEach((place, index) => {
+      const detail = normalizePlannerPlaceDetail(place, index);
+      if (detail) details[detail.title] = detail;
+    });
+  });
+
+  return details;
+};
+
+const normalizePlannerDays = (item: PlannerApiItem): Planner['days'] => {
+  const days = item.days ?? item.dayPlans;
+
+  if (!Array.isArray(days) || days.length === 0) return [['DAY 1']];
+
+  if (Array.isArray(days[0])) {
+    return days as Planner['days'];
+  }
+
+  return days.map((day, index) => {
+    if (Array.isArray(day)) return day;
+
+    const dayTitle = day.dayTitle ?? `DAY ${day.dayNo ?? day.day ?? index + 1}`;
+    const rawPlaces = day.places ?? day.placePlans ?? day.placeList ?? [];
+    const places = rawPlaces.map(getPlannerPlaceTitle).filter(Boolean);
+
+    return [dayTitle, ...places] as [string, ...string[]];
+  });
+};
+
+const normalizePlanner = (item: PlannerApiItem): Planner => {
+  const isPublic = item.isPublic ?? item.is_public;
+
+  return {
+    id: item.plannerId ?? item.id ?? item.no ?? 0,
+    title: item.title?.trim() || '제목 없는 플래너',
+    period: makePlannerPeriod(item),
+    status: normalizePlannerPublicStatus(isPublic),
+    region: normalizePlannerRegions(item.regions, item.region),
+    theme: '플래너',
+    updatedAt: formatFavoriteDate(item.updatedAt ?? item.createdAt),
+    createdTime: formatFavoriteDate(item.createdTime ?? item.created_time ?? item.CREATED_TIME ?? item.createdAt),
+    desc: item.description ?? '',
+    days: normalizePlannerDays(item),
+    placeDetailsByName: normalizePlannerPlaceDetails(item),
+  };
+};
+
+const parsePlannerPeriod = (period: string) => {
+  const [startDate = '', endDate = ''] = period.split(' - ');
+
+  return {
+    startDate: startDate && startDate !== '날짜를 선택해주세요' && startDate !== '기간 미정' ? startDate.slice(0, 10).replaceAll('.', '-') : undefined,
+    endDate: endDate ? endDate.slice(0, 10).replaceAll('.', '-') : undefined,
+  };
+};
+
+const getPlannerDayCountFromPeriod = (period: string) => {
+  const { startDate, endDate } = parsePlannerPeriod(period);
+  if (!startDate) return 1;
+
+  const start = new Date(startDate);
+  const end = new Date(endDate ?? startDate);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return 1;
+
+  return Math.max(1, Math.floor((end.getTime() - start.getTime()) / 86400000) + 1);
+};
+
+const makePlannerDaysByCount = (count: number, prevDays: Planner['days']): Planner['days'] => {
+  return Array.from({ length: count }, (_, index) => prevDays[index] ?? [`DAY ${index + 1}`]);
+};
+
+const getPlannerPlaceCategory = (placeName: string) => {
+  if (/호텔|숙소|펜션|한옥|게스트|리조트/.test(placeName)) return '숙소';
+  if (/식당|맛집|카페|국밥|비빔밥|한정식|빵|면옥|갈비|커피/.test(placeName)) return '음식점';
+
+  return '관광지';
+};
+
+const normalizePlannerCandidate = (
+  item: PlannerPlaceApiItem,
+  source: TravelCandidate['source'],
+): TravelCandidate => {
+  const tab = normalizeFavoriteTab({
+    contentId: item.contentId,
+    contentTypeId: item.contentTypeId,
+    categoryId: item.categoryId,
+    categoryName: item.categoryName,
+    title: item.title,
+  });
+
+  return {
+    id: item.contentId,
+    contentId: item.contentId,
+    name: item.title,
+    source,
+    tab,
+    type: tab,
+    region: item.region ?? item.addr1?.split(' ')[0] ?? '전북',
+    image: item.firstImage ?? item.firstImage2 ?? item.image ?? null,
+    address: item.addr1 ?? '',
+    reason: item.reason ?? item.description ?? null,
+  };
+};
+
+const normalizeFavoriteCandidate = (place: FavoritePlace): TravelCandidate => ({
+  id: place.contentId,
+  contentId: place.contentId,
+  name: place.title,
+  source: '찜 목록',
+  tab: place.tab,
+  type: place.type,
+  region: place.region,
+  image: place.firstImage ?? null,
+  address: place.addr1 ?? place.memo,
+});
 
 const normalizeReview = (item: ReviewApiItem): Review => ({
   id: item.reviewId ?? item.id ?? item.contentId ?? 0,
@@ -396,6 +994,8 @@ type DashboardProps = {
   reviewsLoading: boolean;
   reports: Report[];
   reportsLoading: boolean;
+  planners: Planner[];
+  plannersLoading: boolean;
 };
 
 type FavoritesProps = {
@@ -429,6 +1029,9 @@ export default function MyPage() {
   const [reports, setReports] = useState<Report[]>([]);
   const [reportsLoading, setReportsLoading] = useState(false);
   const [reportsError, setReportsError] = useState('');
+  const [planners, setPlanners] = useState<Planner[]>([]);
+  const [plannersLoading, setPlannersLoading] = useState(false);
+  const [plannersError, setPlannersError] = useState('');
 
   const applyProfile = useCallback((nextProfile: MyPageProfile) => {
     setProfile((prevProfile) => ({
@@ -511,6 +1114,27 @@ export default function MyPage() {
     }
   }, []);
 
+  const loadPlanners = useCallback(async () => {
+    try {
+      setPlannersLoading(true);
+      setPlannersError('');
+
+      const response = await axiosInstance.get<PlannersResponse | PlannerApiItem[]>('/mypage/planners');
+      const responseData = response.data;
+      const list = Array.isArray(responseData)
+        ? responseData
+        : responseData.list ?? responseData.planners ?? responseData.data ?? [];
+
+      setPlanners(list.map(normalizePlanner));
+    } catch (error) {
+      console.error('마이페이지 플래너 목록 조회 실패', error);
+      setPlanners([]);
+      setPlannersError('플래너 목록을 불러오지 못했습니다.');
+    } finally {
+      setPlannersLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     const loadProfile = async () => {
       try {
@@ -525,7 +1149,8 @@ export default function MyPage() {
     loadFavorites();
     loadReviews();
     loadReports();
-  }, [applyProfile, loadFavorites, loadReviews, loadReports]);
+    loadPlanners();
+  }, [applyProfile, loadFavorites, loadReviews, loadReports, loadPlanners]);
 
   const moveMenu = useCallback((menuId: MenuId) => {
     setActiveMenu(menuId);
@@ -581,6 +1206,8 @@ export default function MyPage() {
               reviewsLoading={reviewsLoading}
               reports={reports}
               reportsLoading={reportsLoading}
+              planners={planners}
+              plannersLoading={plannersLoading}
             />
           )}
           {activeMenu === 'profile' && (
@@ -598,7 +1225,15 @@ export default function MyPage() {
               favoritesError={favoritesError}
             />
           )}
-          {activeMenu === 'planner' && <Planner />}
+          {activeMenu === 'planner' && (
+            <Planner
+              favorites={favorites}
+              planners={planners}
+              plannersLoading={plannersLoading}
+              plannersError={plannersError}
+              onReload={loadPlanners}
+            />
+          )}
           {activeMenu === 'reviews' && (
             <Reviews
               reviews={reviews}
@@ -655,7 +1290,7 @@ function ProfileCard({ profile, profileImageUrl }: ProfileCardProps) {
   );
 }
 
-function Dashboard({ onMoveMenu, favorites, favoritesLoading, reviews, reviewsLoading, reports, reportsLoading }: DashboardProps) {
+function Dashboard({ onMoveMenu, favorites, favoritesLoading, reviews, reviewsLoading, reports, reportsLoading, planners, plannersLoading }: DashboardProps) {
   const pendingReportCount = reports.filter((report) => report.status !== '처리완료').length;
 
   return (
@@ -663,7 +1298,7 @@ function Dashboard({ onMoveMenu, favorites, favoritesLoading, reviews, reviewsLo
       <div className={styles.statsGrid}>
         <Stat title="관심 목록 수" value={favoritesLoading ? '-' : String(favorites.length)} tone="green" onClick={() => onMoveMenu('favorites')} />
         <Stat title="작성 리뷰" value={reviewsLoading ? '-' : String(reviews.length)} tone="blue" onClick={() => onMoveMenu('reviews')} />
-        <Stat title="나의 여행 플래너" value={String(planners.length)} tone="gold" onClick={() => onMoveMenu('planner')} />
+        <Stat title="나의 여행 플래너" value={plannersLoading ? '-' : String(planners.length)} tone="gold" onClick={() => onMoveMenu('planner')} />
         <Stat title="처리 대기 신고" value={reportsLoading ? '-' : String(pendingReportCount)} tone="red" onClick={() => onMoveMenu('reports')} />
       </div>
 
@@ -1168,8 +1803,9 @@ function Reviews({ compact = false, onMoveMenu, reviews, reviewsLoading, reviews
   );
 }
 
-function Planner() {
+function Planner({ favorites, planners, plannersLoading, plannersError, onReload }: PlannerProps) {
   const [selectedPlanner, setSelectedPlanner] = useState<Planner | null>(null);
+  const [plannerDetailLoadingId, setPlannerDetailLoadingId] = useState<number | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [filter, setFilter] = useState<PlannerFilter>('전체');
   const [yearFilter, setYearFilter] = useState<PlannerYearFilter>('전체');
@@ -1179,7 +1815,7 @@ function Planner() {
   const filteredPlanners = planners.filter((planner) => {
     const matchesFilter = filter === '전체' || planner.status === filter;
     const matchesYear = yearFilter === '전체' || planner.period.startsWith(yearFilter);
-    const searchText = `${planner.title} ${planner.region} ${planner.theme} ${planner.desc}`.toLowerCase();
+    const searchText = `${planner.title} ${planner.region} ${planner.desc}`.toLowerCase();
 
     return matchesFilter && matchesYear && searchText.includes(keyword.trim().toLowerCase());
   });
@@ -1194,32 +1830,94 @@ function Planner() {
     region: '지역 미선택',
     theme: '테마 미선택',
     updatedAt: '',
+    createdTime: '',
     desc: '',
     days: [['DAY 1']],
+    placeDetailsByName: {},
   };
-  const handlePlannerComplete = () => {
-    setSelectedPlanner(null);
-    setToast({
-      type: 'success',
-      message: '수정완료: 플래너 정보가 정상적으로 반영되었습니다.',
-    });
+  const handlePlannerComplete = async (payload: PlannerSavePayload, plannerId: number) => {
+    try {
+      const response = await axiosInstance.put<PlannerSaveResponse>(`/mypage/planners/${plannerId}`, payload);
+
+      if (response.data.success === false) {
+        throw new Error(response.data.message || '플래너 수정 실패');
+      }
+
+      await onReload();
+      setSelectedPlanner(null);
+      setToast({
+        type: 'success',
+        message: response.data.message || '수정완료: 플래너 정보가 정상적으로 반영되었습니다.',
+      });
+    } catch (error) {
+      console.error('플래너 수정 실패', error);
+      setToast({
+        type: 'error',
+        message: '수정실패: 플래너 정보를 저장하지 못했습니다.',
+      });
+    }
 
     window.setTimeout(() => {
       setToast(null);
     }, 2400);
   };
-  const handlePlannerCreateComplete = () => {
-    setShowAddModal(false);
-    setToast({
-      type: 'success',
-      message: '작성완료: 새 플래너가 정상적으로 생성되었습니다.',
-    });
+  const handlePlannerCreateComplete = async (payload: PlannerSavePayload) => {
+    try {
+      const response = await axiosInstance.post<PlannerSaveResponse>('/mypage/planners', payload);
+
+      if (response.data.success === false) {
+        throw new Error(response.data.message || '플래너 생성 실패');
+      }
+
+      await onReload();
+      setShowAddModal(false);
+      setToast({
+        type: 'success',
+        message: response.data.message || '작성완료: 새 플래너가 정상적으로 생성되었습니다.',
+      });
+    } catch (error) {
+      console.error('플래너 생성 실패', error);
+      setToast({
+        type: 'error',
+        message: '작성실패: 새 플래너를 저장하지 못했습니다.',
+      });
+    }
 
     window.setTimeout(() => {
       setToast(null);
     }, 2400);
   };
+  const openPlannerDetail = async (planner: Planner) => {
+    setSelectedPlanner(planner);
+    setPlannerDetailLoadingId(planner.id);
 
+    try {
+      const response = await axiosInstance.get<PlannerDetailResponse | PlannerApiItem>(`/mypage/planners/${planner.id}`);
+      const responseData = response.data;
+      const wrappedResponse = responseData as PlannerDetailResponse;
+      const detail = wrappedResponse.planner
+        ?? wrappedResponse.data
+        ?? wrappedResponse.detail
+        ?? wrappedResponse.item
+        ?? (responseData as PlannerApiItem);
+
+      if (detail) {
+        setSelectedPlanner(normalizePlanner(detail));
+      }
+    } catch (error) {
+      console.error('플래너 상세 조회 실패', error);
+      setToast({
+        type: 'error',
+        message: '상세 일정을 불러오지 못해 목록 정보만 표시합니다.',
+      });
+
+      window.setTimeout(() => {
+        setToast(null);
+      }, 2400);
+    } finally {
+      setPlannerDetailLoadingId(null);
+    }
+  };
   return (
     <div className={styles.stack}>
       <section className={styles.panel}>
@@ -1288,42 +1986,37 @@ function Planner() {
               ))}
             </div>
 
-            {filteredPlanners.map((planner) => {
-              const placeCount = planner.days.reduce((sum, [, ...places]) => sum + places.length, 0);
+            {plannersError && (
+              <div className={styles.emptyPanel}>
+                <h2>{plannersError}</h2>
+                <p>백엔드 플래너 목록 API와 로그인 토큰 상태를 확인해주세요.</p>
+              </div>
+            )}
 
-              return (
+            {!plannersError && filteredPlanners.map((planner) => (
               <button
                 key={planner.id}
                 type="button"
                 className={styles.plannerCard}
-                onClick={() => setSelectedPlanner(planner)}
+                onClick={() => openPlannerDetail(planner)}
+                disabled={plannerDetailLoadingId === planner.id}
               >
                 <div className={styles.plannerCardHeader}>
                   <span>{planner.status}</span>
-                  <small>{planner.period}</small>
-                </div>
-                <div className={styles.plannerTagRow}>
-                  <em>{planner.region}</em>
-                  <em>{planner.theme}</em>
                 </div>
                 <strong>{planner.title}</strong>
                 <p>{planner.desc}</p>
-                <div className={styles.plannerMeta}>
-                  <span>{planner.days.length}일 일정</span>
-                  <span>{placeCount}개 장소</span>
-                </div>
                 <div className={styles.plannerFooter}>
-                  <small>최근 수정 {planner.updatedAt}</small>
-                  <em>상세보기</em>
+                  <small>작성일 {planner.createdTime}</small>
+                  <em>{plannerDetailLoadingId === planner.id ? '불러오는 중' : '상세보기'}</em>
                 </div>
               </button>
-              );
-            })}
+            ))}
 
-            {filteredPlanners.length === 0 && (
+            {!plannersError && filteredPlanners.length === 0 && (
               <div className={styles.emptyPanel}>
-                <h2>등록된 플래너가 없습니다.</h2>
-                <p>플래너 API 연동 후 사용자의 여행 플래너가 표시됩니다.</p>
+                <h2>{plannersLoading ? '플래너 목록을 불러오는 중입니다.' : '등록된 플래너가 없습니다.'}</h2>
+                <p>{plannersLoading ? '잠시만 기다려주세요.' : '작성하거나 저장한 여행 플래너가 이곳에 표시됩니다.'}</p>
               </div>
             )}
           </div>
@@ -1333,6 +2026,7 @@ function Planner() {
       {selectedPlanner && (
         <PlannerDetailModal
           planner={selectedPlanner}
+          favorites={favorites}
           onClose={() => setSelectedPlanner(null)}
           onComplete={handlePlannerComplete}
         />
@@ -1340,6 +2034,7 @@ function Planner() {
       {showAddModal && (
         <PlannerDetailModal
           planner={emptyPlanner}
+          favorites={favorites}
           onClose={() => setShowAddModal(false)}
           onComplete={handlePlannerCreateComplete}
           variant="create"
@@ -1349,15 +2044,230 @@ function Planner() {
   );
 }
 
-function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }: PlannerDetailModalProps) {
+function PlannerRegionMap({
+  selectedRegions,
+  onSelectRegion,
+}: {
+  selectedRegions: string[];
+  onSelectRegion: (region: string) => void;
+}) {
+  const [mapRegions, setMapRegions] = useState<SvgRegion[]>([]);
+
+  useEffect(() => {
+    fetch('/maps/jeonbuk.json')
+      .then((response) => {
+        if (!response.ok) throw new Error('지도 데이터를 불러오지 못했습니다.');
+        return response.json();
+      })
+      .then((data) => setMapRegions(convertGeoJsonToSvgRegions(data)))
+      .catch((error) => {
+        console.error('전북 지도 데이터 로드 실패', error);
+        setMapRegions([]);
+      });
+  }, []);
+
+  return (
+    <div className={styles.plannerMapPanel}>
+      <div className={styles.jeonbukMiniMap}>
+        {mapRegions.length > 0 ? (
+          <svg className={styles.jeonbukRealMap} viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`} role="img" aria-label="전북 지역 선택 지도">
+            {mapRegions.map((region) => (
+              <g
+                key={region.id}
+                className={`${styles.mapRegionGroup} ${selectedRegions.includes(region.name) ? styles.mapRegionActive : ''}`}
+                onClick={() => onSelectRegion(region.name)}
+              >
+                <path className={styles.mapRegionPath} d={region.d} />
+              </g>
+            ))}
+            {mapRegions.map((region) => (
+              <text key={`label-${region.id}`} x={region.labelX} y={region.labelY} className={styles.mapRegionText}>
+                {region.name}
+              </text>
+            ))}
+          </svg>
+        ) : (
+          <span className={styles.mapLoadingText}>지도를 불러오는 중입니다.</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PlannerKakaoMap({ points }: { points: PlannerRoutePoint[] }) {
+  const mapRef = useRef<HTMLDivElement>(null);
+  const mapKey = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY;
+
+  const drawMap = useCallback(() => {
+    if (!mapRef.current || points.length === 0) return;
+
+    const kakao = (window as typeof window & { kakao?: any }).kakao;
+    if (!kakao?.maps) return;
+
+    kakao.maps.load(() => {
+      if (!mapRef.current) return;
+
+      const map = new kakao.maps.Map(mapRef.current, {
+        center: new kakao.maps.LatLng(DEFAULT_MAP_CENTER.lat, DEFAULT_MAP_CENTER.lng),
+        level: 5,
+      });
+      const bounds = new kakao.maps.LatLngBounds();
+      const groupedPoints = points.reduce<Record<string, PlannerRoutePoint[]>>((groups, point) => {
+        groups[point.day] = [...(groups[point.day] ?? []), point];
+        return groups;
+      }, {});
+      let markerOrder = 1;
+
+      Object.entries(groupedPoints).forEach(([, dayPoints], dayIndex) => {
+        const dayColor = PLANNER_DAY_COLORS[dayIndex % PLANNER_DAY_COLORS.length];
+        const dayPath: any[] = [];
+
+        dayPoints.forEach((point) => {
+          const position = new kakao.maps.LatLng(point.mapY, point.mapX);
+
+          dayPath.push(position);
+          bounds.extend(position);
+
+          new kakao.maps.CustomOverlay({
+            position,
+            content: `
+              <div style="
+                width:26px;
+                height:26px;
+                background:${dayColor};
+                color:white;
+                border-radius:50%;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                font-size:12px;
+                font-weight:bold;
+                border:2px solid white;
+                box-shadow:0 2px 6px rgba(0,0,0,0.3);
+              ">
+                ${markerOrder++}
+              </div>
+            `,
+            yAnchor: 0.5,
+          }).setMap(map);
+        });
+
+        if (dayPath.length > 1) {
+          new kakao.maps.Polyline({
+            map,
+            path: dayPath,
+            strokeWeight: 4,
+            strokeColor: dayColor,
+            strokeOpacity: 0.8,
+            strokeStyle: 'solid',
+          });
+        }
+      });
+
+      if (!bounds.isEmpty()) {
+        map.setBounds(bounds);
+      }
+    });
+  }, [points]);
+
+  useEffect(() => {
+    if ((window as typeof window & { kakao?: any }).kakao) {
+      drawMap();
+    }
+  }, [drawMap]);
+
+  if (!mapKey) {
+    return (
+      <div className={styles.aiPlanMapPlaceholder}>
+        <MapPinned size={24} />
+        <span>NEXT_PUBLIC_KAKAO_MAP_KEY 설정 후 코스 지도가 표시됩니다.</span>
+      </div>
+    );
+  }
+
+  if (points.length === 0) {
+    return (
+      <div className={styles.aiPlanMapPlaceholder}>
+        <MapPinned size={24} />
+        <span>장소 좌표가 응답에 포함되면 DAY별 코스 지도가 표시됩니다.</span>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <Script
+        src={`//dapi.kakao.com/v2/maps/sdk.js?appkey=${mapKey}&autoload=false`}
+        onLoad={drawMap}
+      />
+      <div ref={mapRef} className={styles.aiPlanKakaoMap} />
+    </>
+  );
+}
+
+function PlannerDetailModal({ planner, favorites, onClose, onComplete, variant = 'detail' }: PlannerDetailModalProps) {
   const isCreateMode = variant === 'create';
+  const makeTravelMetaFromPlannerDetails = (details: Record<string, PlannerPlaceDetail>) => (
+    Object.fromEntries(
+      Object.values(details)
+        .filter((place) => place.contentId)
+        .map((place) => [
+          place.title,
+          {
+            id: place.contentId ?? 0,
+            contentId: place.contentId ?? 0,
+            name: place.title,
+            source: '검색' as const,
+            tab: normalizeFavoriteTab({ contentId: place.contentId ?? 0, title: place.title, categoryName: place.category ?? undefined }),
+            type: normalizeFavoriteTab({ contentId: place.contentId ?? 0, title: place.title, categoryName: place.category ?? undefined }),
+            region: place.region ?? planner.region,
+            image: place.image ?? null,
+            address: place.address ?? null,
+            reason: place.description ?? null,
+          },
+        ]),
+    )
+  );
   const [isEditMode, setIsEditMode] = useState(isCreateMode);
+  const [editTitle, setEditTitle] = useState(planner.title);
+  const [editDescription, setEditDescription] = useState(planner.desc);
+  const [isPublic, setIsPublic] = useState(planner.status === '공개');
   const [editDays, setEditDays] = useState<Planner['days']>(planner.days);
   const [editPeriod, setEditPeriod] = useState(planner.period);
+  const [selectedRegions, setSelectedRegions] = useState<string[]>(
+    planner.region && planner.region !== '지역 미선택'
+      ? planner.region.split(',').map((region) => region.trim()).filter(Boolean)
+      : [],
+  );
   const [scheduleModal, setScheduleModal] = useState<PlannerScheduleModal>(null);
   const [travelAddSource, setTravelAddSource] = useState<TravelAddSource>('찜 목록');
   const [travelKeywordFilter, setTravelKeywordFilter] = useState<TravelKeywordFilter>('전체');
   const [travelSearchKeyword, setTravelSearchKeyword] = useState('');
+  const [plannerCandidates, setPlannerCandidates] = useState<TravelCandidate[]>([]);
+  const [plannerCandidatesLoading, setPlannerCandidatesLoading] = useState(false);
+  const [plannerCandidatesError, setPlannerCandidatesError] = useState('');
+  const [aiExcludeContentIds, setAiExcludeContentIds] = useState<number[]>([]);
+  const [aiRecommendRequestKey, setAiRecommendRequestKey] = useState(0);
+  const [placeMetaByName, setPlaceMetaByName] = useState<Record<string, TravelCandidate>>(() => makeTravelMetaFromPlannerDetails(planner.placeDetailsByName));
+  const [calendarStartDate, setCalendarStartDate] = useState('');
+  const [calendarEndDate, setCalendarEndDate] = useState('');
+  const [calendarMonthIndex, setCalendarMonthIndex] = useState(0);
+  const calendarMonths: CalendarMonth[] = Array.from({ length: 8 }, (_, index) => createCalendarMonth(2026, index + 5));
+  const currentCalendarMonth = calendarMonths[calendarMonthIndex];
+
+  useEffect(() => {
+    setEditTitle(planner.title);
+    setEditDescription(planner.desc);
+    setIsPublic(planner.status === '공개');
+    setEditDays(planner.days);
+    setEditPeriod(planner.period);
+    setSelectedRegions(
+      planner.region && planner.region !== '지역 미선택'
+        ? planner.region.split(',').map((region) => region.trim()).filter(Boolean)
+        : [],
+    );
+    setPlaceMetaByName(makeTravelMetaFromPlannerDetails(planner.placeDetailsByName));
+  }, [planner]);
 
   const addDay = () => {
     const nextDay = `DAY ${editDays.length + 1}`;
@@ -1372,10 +2282,14 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
     setEditDays(editDays.filter(([targetDay]) => targetDay !== day));
   };
 
-  const addPlace = (day: string, place: string) => {
+  const addPlace = (day: string, place: TravelCandidate) => {
     setEditDays(editDays.map(([targetDay, ...places]) => (
-      targetDay === day ? [targetDay, ...places, place] : [targetDay, ...places]
+      targetDay === day ? [targetDay, ...places, place.name] : [targetDay, ...places]
     )));
+    setPlaceMetaByName((prevMeta) => ({
+      ...prevMeta,
+      [place.name]: place,
+    }));
     setScheduleModal(null);
   };
 
@@ -1389,12 +2303,59 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
     setScheduleModal(null);
   };
 
-  const addPlaceCandidates = [
-    ...favoritePlaces
-      .slice(0, 16)
-      .map((place) => ({ name: place.title, source: '찜 목록' as const, tab: place.tab, type: place.type, region: place.region })),
-    ...travelCandidates.map((item) => ({ ...item, tab: '관광지' as const, region: '전북 추천' })),
-  ];
+  useEffect(() => {
+    if (scheduleModal?.type !== 'addPlace' || travelAddSource === '찜 목록') return;
+
+    const timerId = window.setTimeout(async () => {
+      try {
+        setPlannerCandidatesLoading(true);
+        setPlannerCandidatesError('');
+        const source = travelAddSource === 'AI추천' ? 'ai' : 'search';
+        const category = travelKeywordFilter === '전체' ? '' : travelKeywordFilter;
+        const keyword = travelSearchKeyword.trim();
+        const regions = selectedRegions;
+        const excludeContentIds = travelAddSource === 'AI추천'
+          ? aiExcludeContentIds.filter((contentId) => Number.isFinite(contentId))
+          : [];
+
+        const response = await axiosInstance.get<PlannerPlaceResponse | PlannerPlaceApiItem[]>('/mypage/planner/candidates', {
+          params: {
+            source,
+            ...(category ? { category } : {}),
+            ...(keyword ? { keyword } : {}),
+            ...(regions.length > 0 ? { regions: regions.join(',') } : {}),
+            ...(excludeContentIds.length > 0 ? { excludeContentIds: excludeContentIds.join(',') } : {}),
+          },
+        });
+        const responseData = response.data;
+        const list = Array.isArray(responseData)
+          ? responseData
+          : responseData.list ?? responseData.places ?? responseData.data ?? [];
+
+        setPlannerCandidates(list.map((item) => normalizePlannerCandidate(item, travelAddSource)));
+      } catch (error) {
+        console.error('플래너 일정 후보 조회 실패', error);
+        setPlannerCandidates([]);
+        setPlannerCandidatesError('일정 후보를 불러오지 못했습니다.');
+      } finally {
+        setPlannerCandidatesLoading(false);
+      }
+    }, 250);
+
+    return () => window.clearTimeout(timerId);
+  }, [
+    scheduleModal,
+    travelAddSource,
+    travelKeywordFilter,
+    travelSearchKeyword,
+    selectedRegions,
+    aiExcludeContentIds,
+    aiRecommendRequestKey,
+  ]);
+
+  const addPlaceCandidates = travelAddSource === '찜 목록'
+    ? favorites.map(normalizeFavoriteCandidate)
+    : plannerCandidates;
   const filteredAddPlaceCandidates = addPlaceCandidates.filter((item) => {
     const matchesSource = item.source === travelAddSource;
     const matchesKeyword = travelKeywordFilter === '전체' || item.tab === travelKeywordFilter;
@@ -1402,6 +2363,111 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
 
     return matchesSource && matchesKeyword && searchText.includes(travelSearchKeyword.trim().toLowerCase());
   });
+  const requestDifferentAiRecommendations = () => {
+    const currentContentIds = plannerCandidates
+      .map((item) => item.contentId)
+      .filter((contentId) => Number.isFinite(contentId));
+
+    setAiExcludeContentIds((prevContentIds) => Array.from(new Set([...prevContentIds, ...currentContentIds])));
+    setAiRecommendRequestKey((prevKey) => prevKey + 1);
+  };
+  const toggleSelectedRegion = (region: string) => {
+    setAiExcludeContentIds([]);
+    setAiRecommendRequestKey(0);
+    setSelectedRegions((prevRegions) => (
+      prevRegions.includes(region)
+        ? prevRegions.filter((prevRegion) => prevRegion !== region)
+        : [...prevRegions, region]
+    ));
+  };
+  const selectPeriodDate = (date: string) => {
+    if (!calendarStartDate || calendarEndDate) {
+      setCalendarStartDate(date);
+      setCalendarEndDate('');
+      return;
+    }
+
+    if (calendarStartDate === date) {
+      setCalendarEndDate('');
+      return;
+    }
+
+    setCalendarEndDate(date);
+  };
+  const applyCalendarPeriod = () => {
+    if (!calendarStartDate) return;
+
+    const nextPeriod = calendarEndDate ? `${calendarStartDate} - ${calendarEndDate}` : calendarStartDate;
+
+    setEditPeriod(nextPeriod);
+    setEditDays((prevDays) => makePlannerDaysByCount(getPlannerDayCountFromPeriod(nextPeriod), prevDays));
+    setScheduleModal(null);
+  };
+  const isCalendarDateBetween = (date: string) => {
+    if (!calendarStartDate || !calendarEndDate) return false;
+
+    const current = new Date(date.slice(0, 10).replaceAll('.', '-')).getTime();
+    const start = new Date(calendarStartDate.slice(0, 10).replaceAll('.', '-')).getTime();
+    const end = new Date(calendarEndDate.slice(0, 10).replaceAll('.', '-')).getTime();
+
+    return current > Math.min(start, end) && current < Math.max(start, end);
+  };
+  const buildPlannerPayload = (): PlannerSavePayload => {
+    const { startDate, endDate } = parsePlannerPeriod(editPeriod);
+
+    return {
+      title: editTitle.trim(),
+      description: editDescription.trim(),
+      isPublic: isPublic ? 'Y' : 'N',
+      status: 'Y',
+      regions: selectedRegions,
+      startDate,
+      endDate,
+      days: editDays.map(([day, ...places], index) => ({
+        dayNo: Number(day.replace(/[^0-9]/g, '')) || index + 1,
+        places: places.map((place, placeIndex) => {
+          const placeMeta = placeMetaByName[place];
+
+          return {
+            visitOrder: placeIndex + 1,
+            contentId: placeMeta.contentId,
+            title: placeMeta.name,
+            description: placeMeta.reason ?? '',
+          };
+        }),
+      })),
+    };
+  };
+  const handleSavePlanner = async () => {
+    if (!editTitle.trim()) return;
+    const hasPlaceWithoutContentId = editDays.some(([, ...places]) => (
+      places.some((place) => !placeMetaByName[place]?.contentId)
+    ));
+
+    if (hasPlaceWithoutContentId) {
+      window.alert('일정에 contentId가 없는 장소가 있습니다. 일정 추가 모달에서 장소를 다시 선택해주세요.');
+      return;
+    }
+
+    await onComplete(buildPlannerPayload(), planner.id);
+  };
+  const routePoints: PlannerRoutePoint[] = editDays.flatMap(([day, ...places]) => (
+    places
+      .map((place, index) => {
+        const detail = planner.placeDetailsByName[place];
+
+        if (!detail || detail.mapX == null || detail.mapY == null) return null;
+
+        return {
+          day,
+          title: place,
+          order: index + 1,
+          mapX: detail.mapX,
+          mapY: detail.mapY,
+        };
+      })
+      .filter((place): place is PlannerRoutePoint => Boolean(place))
+  ));
 
   return (
     <div className={styles.modalOverlay}>
@@ -1409,58 +2475,90 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
         <div className={styles.plannerModalHeader}>
           <h2>{isCreateMode ? '플래너 작성' : isEditMode ? '플래너 수정' : '플래너 상세보기'}</h2>
           <div className={styles.modalTopActions}>
-            <label className={styles.visibilityToggle}>
-              <span>플래너 공개</span>
-              <input type="checkbox" defaultChecked={planner.status === '공개'} />
-              <em aria-hidden="true" />
-            </label>
+            {isEditMode && (
+              <label className={styles.visibilityToggle}>
+                <span>플래너 공개</span>
+                <input type="checkbox" checked={isPublic} onChange={(event) => setIsPublic(event.target.checked)} />
+                <em aria-hidden="true" />
+              </label>
+            )}
             <button type="button" onClick={onClose}>닫기</button>
           </div>
         </div>
 
-        <div className={styles.detailHero}>
-          <div>
-            <p>{isCreateMode ? '새 플래너' : `${planner.status} 플래너`}</p>
-            {isEditMode ? (
+        {isEditMode ? (
+          <div className={`${styles.detailHero} ${styles.detailHeroEditing}`}>
+            <div className={styles.detailHeroMain}>
+              <p>{isCreateMode ? '새 플래너' : `${isPublic ? '공개' : '비공개'} 플래너`}</p>
               <div className={styles.plannerEditHero}>
                 <label>
                   <span>플래너명</span>
-                  <input type="text" defaultValue={planner.title} />
+                  <input type="text" value={editTitle} onChange={(event) => setEditTitle(event.target.value)} />
                 </label>
                 <label>
                   <span>여행 기간</span>
-                  <input
-                    type="text"
-                    value={editPeriod}
-                    onChange={(event) => setEditPeriod(event.target.value)}
-                    placeholder="예: 2026.05.20 - 2026.05.21"
+                  <button
+                    type="button"
+                    className={styles.dateSelectButton}
+                    onClick={() => {
+                      const [startDate = '', endDate = ''] = editPeriod.split(' - ');
+                      setCalendarStartDate(startDate === '날짜를 선택해주세요' ? '' : startDate);
+                      setCalendarEndDate(endDate);
+                      setScheduleModal({ type: 'calendar' });
+                    }}
+                  >
+                    <CalendarDays size={16} />
+                    {editPeriod}
+                  </button>
+                </label>
+                <label>
+                  <span>여행 지역</span>
+                  <select
+                    className={styles.regionSelectBox}
+                    value=""
+                    onChange={(event) => {
+                      if (!event.target.value) return;
+                      toggleSelectedRegion(event.target.value);
+                    }}
+                  >
+                    <option value="">지역을 선택해주세요.</option>
+                    {plannerRegionOptions.map((region) => (
+                      <option key={region} value={region}>{region}</option>
+                    ))}
+                  </select>
+                  {selectedRegions.length > 0 && (
+                    <div className={styles.selectedRegionList}>
+                      {selectedRegions.map((region) => (
+                        <button key={region} type="button" onClick={() => toggleSelectedRegion(region)}>
+                          {region}
+                          <span aria-hidden="true">×</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </label>
+                <label>
+                  <span>플래너 설명</span>
+                  <textarea
+                    value={editDescription}
+                    onChange={(event) => setEditDescription(event.target.value)}
+                    aria-label="플래너 설명 수정"
+                    placeholder="플래너에 대한 간단한 설명을 입력하세요."
                   />
                 </label>
               </div>
-            ) : (
-              <>
-                <h3>{planner.title}</h3>
-                <span>{editPeriod}</span>
-              </>
-            )}
-            <div className={styles.plannerTagRow}>
-              <em>{planner.region}</em>
-              <em>{planner.theme}</em>
-              <em>최근 수정 {planner.updatedAt}</em>
             </div>
+            <PlannerRegionMap selectedRegions={selectedRegions} onSelectRegion={toggleSelectedRegion} />
           </div>
-        </div>
+        ) : (
+          <div className={styles.aiPlanHeaderCard}>
+            <h1>{editTitle}</h1>
+            <p>{editDescription || '등록된 플래너 설명이 없습니다.'}</p>
+          </div>
+        )}
 
-        <div className={styles.plannerDescBox}>
-          <strong>플래너 설명</strong>
-          {isEditMode ? (
-            <textarea defaultValue={planner.desc} aria-label="플래너 설명 수정" />
-          ) : (
-            <p>{planner.desc}</p>
-          )}
-        </div>
-
-        <div className={styles.plannerSummaryGrid}>
+        {isEditMode && (
+          <div className={styles.plannerSummaryGrid}>
           <div>
             <strong>{editDays.length}</strong>
             <span>일정 일수</span>
@@ -1470,20 +2568,21 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
             <span>등록 장소</span>
           </div>
           <div>
-            <strong>{planner.status}</strong>
+            <strong>{isPublic ? '공개' : '비공개'}</strong>
             <span>공개 상태</span>
           </div>
-        </div>
+          </div>
+        )}
 
-        <div className={styles.dayList}>
-          {editDays.map(([day, ...places], dayIndex) => {
-            const canDeleteDay = isEditMode && editDays.length > 1 && dayIndex === editDays.length - 1;
+        {isEditMode ? (
+          <div className={styles.dayList}>
+            {editDays.map(([day, ...places], dayIndex) => {
+              const canDeleteDay = editDays.length > 1 && dayIndex === editDays.length - 1;
 
-            return (
-            <article key={day} className={styles.dayCard}>
-              <div className={styles.dayCardHeader}>
-                <strong>{day}</strong>
-                {isEditMode && (
+              return (
+              <article key={day} className={styles.dayCard}>
+                <div className={styles.dayCardHeader}>
+                  <strong>{day}</strong>
                   <div className={styles.dayCardActions}>
                     {canDeleteDay && (
                       <button type="button" onClick={() => deleteDay(day)}>
@@ -1497,36 +2596,32 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
                       </button>
                     )}
                   </div>
-                )}
-              </div>
-              {places.map((place, index) => (
-                <div key={place} className={styles.dayPlace}>
-                  <div className={`${styles.dayPlaceThumb} ${styles[`thumbTone${index % 4}`]}`}>
-                    <MapPinned size={22} />
+                </div>
+                {places.map((place, index) => {
+                  const placeImage = placeMetaByName[place]?.image || planner.placeDetailsByName[place]?.image || PLANNER_DEFAULT_IMAGE;
+
+                  return (
+                    <div key={place} className={styles.dayPlace}>
+                      <div className={`${styles.dayPlaceThumb} ${styles[`thumbTone${index % 4}`]}`}>
+                        <img src={placeImage} alt={place} />
+                      </div>
+                      <input type="text" defaultValue={place} aria-label={`${place} 일정명 수정`} />
+                      <button
+                        type="button"
+                        aria-label={`${place} 삭제`}
+                        onClick={() => deletePlace(day, place)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  );
+                })} 
+                {places.length === 0 && (
+                  <div className={styles.emptyMiniState}>
+                    <strong>등록된 일정이 없습니다.</strong>
+                    <span>일정 추가를 눌러 DB에 저장할 장소를 선택할 수 있습니다.</span>
                   </div>
-                  {isEditMode ? (
-                    <input type="text" defaultValue={place} aria-label={`${place} 일정명 수정`} />
-                  ) : (
-                    <span>{place}</span>
-                  )}
-                  {isEditMode && (
-                    <button
-                      type="button"
-                      aria-label={`${place} 삭제`}
-                      onClick={() => deletePlace(day, place)}
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              ))}
-              {places.length === 0 && (
-                <div className={styles.emptyMiniState}>
-                  <strong>등록된 일정이 없습니다.</strong>
-                  <span>일정 추가 API 연동 후 장소를 추가할 수 있습니다.</span>
-                </div>
-              )}
-              {isEditMode && (
+                )}
                 <button
                   type="button"
                   className={styles.addSmallButton}
@@ -1535,39 +2630,241 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
                   <CirclePlus size={16} />
                   일정 추가
                 </button>
-              )}
-            </article>
-            );
-          })}
-        </div>
+              </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className={styles.aiPlanMainContent}>
+            <div className={styles.aiPlanItinerarySection}>
+              {editDays.map(([day, ...places]) => (
+                <section key={day} className={styles.aiPlanDayGroup}>
+                  <div className={styles.aiPlanDayHeader}>
+                    <span className={styles.aiPlanDayLabel}>{day}</span>
+                  </div>
+
+                  <div className={styles.aiPlanPlaceList}>
+                    {places.map((place, index) => {
+                      const placeDetail = planner.placeDetailsByName[place];
+                      const placeImage = placeDetail?.image || PLANNER_DEFAULT_IMAGE;
+                      const placeCategory = placeDetail?.category || getPlannerPlaceCategory(place);
+                      const placeSummary = placeDetail?.address || placeDetail?.description || '상세 장소 정보는 백엔드 상세 API 응답에 포함되면 표시됩니다.';
+
+                      return (
+                        <article key={`${day}-${place}`} className={styles.aiPlanPlaceItem}>
+                          <div className={styles.aiPlanCategoryIcon}>
+                            <MapPinned size={18} />
+                            {index + 1}번째 장소 · {placeCategory}
+                          </div>
+
+                          <div className={styles.aiPlanPlaceCard}>
+                            <img src={placeImage} alt={place} />
+                            <div className={styles.aiPlanPlaceInfo}>
+                              <h4>
+                                {place}
+                                <Heart size={16} className={styles.aiPlanHeartIcon} />
+                              </h4>
+                              <p>{placeSummary}</p>
+                              <div className={styles.aiPlanPlaceMeta}>
+                                {placeDetail?.category && <span>{placeDetail.category}</span>}
+                                {placeDetail?.region && <span>{placeDetail.region}</span>}
+                              </div>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+
+                    {places.length === 0 && (
+                      <div className={styles.emptyMiniState}>
+                        <strong>등록된 일정이 없습니다.</strong>
+                        <span>수정하기를 눌러 DAY별 장소를 추가할 수 있습니다.</span>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              ))}
+            </div>
+
+            <aside className={styles.aiPlanSidebar}>
+              <div className={styles.aiPlanSideCard}>
+                <h3 className={styles.aiPlanSideTitle}>코스 지도</h3>
+                <PlannerKakaoMap points={routePoints} />
+                {routePoints.length > 0 && (
+                  <div className={styles.aiPlanMapList}>
+                    {routePoints.map((point, index) => (
+                      <span key={`${point.day}-${point.title}-${index}`}>
+                        {index + 1}. {point.title}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className={styles.aiPlanSideCard}>
+                <h3 className={styles.aiPlanSideTitle}>코스 정보</h3>
+                <p>총 {editDays.length}일 일정</p>
+                <p>{editDays.reduce((sum, [, ...places]) => sum + places.length, 0)}개 장소</p>
+                <p>{selectedRegions.length > 0 ? selectedRegions.join(', ') : '지역 미선택'}</p>
+              </div>
+
+              <div className={styles.aiPlanSideCard}>
+                <h3 className={styles.aiPlanSideTitle}>DAY 구성</h3>
+                <div className={styles.aiPlanLegend}>
+                  {editDays.map(([day], index) => (
+                    <span key={day}>
+                      <i className={styles[`aiPlanLegendTone${index % 4}`]} />
+                      {day}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className={styles.aiPlanTipBox}>
+                <h4>
+                  <Star size={16} />
+                  나의 플래너 활용 팁
+                </h4>
+                <ul>
+                  <li>저장된 플래너는 같은 상세 화면에서 확인합니다.</li>
+                  <li>수정하기를 누르면 같은 모달에서 일정과 공개 여부를 편집합니다.</li>
+                </ul>
+              </div>
+            </aside>
+          </div>
+        )}
 
         <div className={styles.modalBottomActions}>
-          <button
-            type="button"
-            className={styles.primaryButton}
-            onClick={isEditMode ? onComplete : () => setIsEditMode(true)}
-          >
-            {isCreateMode ? '작성완료' : isEditMode ? '수정완료' : '수정하기'}
-          </button>
           {isEditMode && !isCreateMode && (
             <button type="button" className={styles.secondaryButton} onClick={() => setIsEditMode(false)}>
               상세보기로 돌아가기
             </button>
           )}
+          <button
+            type="button"
+            className={styles.primaryButton}
+            onClick={isEditMode ? handleSavePlanner : () => setIsEditMode(true)}
+            disabled={isEditMode && !editTitle.trim()}
+          >
+            {isCreateMode ? '작성완료' : isEditMode ? '수정완료' : '수정하기'}
+          </button>
         </div>
 
         {scheduleModal && (
           <div className={styles.innerModalOverlay}>
             <section className={styles.innerModal}>
               <div className={styles.panelHeader}>
-                <h2>일정 추가</h2>
+                <h2>
+                  {scheduleModal.type === 'calendar' && '여행 기간 선택'}
+                  {scheduleModal.type === 'addPlace' && '일정 추가'}
+                </h2>
                 <button type="button" onClick={() => setScheduleModal(null)}>닫기</button>
               </div>
+
+              {scheduleModal.type === 'calendar' && (
+                <>
+                  <p className={styles.modalHelpText}>시작일을 먼저 선택하고, 종료일을 선택한 뒤 적용하세요. 하루 일정이면 시작일만 선택하면 됩니다.</p>
+                  <div className={styles.calendarMonthBar}>
+                    <button
+                      type="button"
+                      onClick={() => setCalendarMonthIndex(Math.max(calendarMonthIndex - 1, 0))}
+                      disabled={calendarMonthIndex === 0}
+                    >
+                      이전
+                    </button>
+                    <select
+                      value={calendarMonthIndex}
+                      onChange={(event) => setCalendarMonthIndex(Number(event.target.value))}
+                      aria-label="달력 월 선택"
+                    >
+                      {calendarMonths.map((month, index) => (
+                        <option key={month.label} value={index}>
+                          {month.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setCalendarMonthIndex(Math.min(calendarMonthIndex + 1, calendarMonths.length - 1))}
+                      disabled={calendarMonthIndex === calendarMonths.length - 1}
+                    >
+                      다음
+                    </button>
+                  </div>
+                  <div className={styles.periodSummary}>
+                    <div>
+                      <span>시작일</span>
+                      <strong>{calendarStartDate || '선택 전'}</strong>
+                    </div>
+                    <div>
+                      <span>종료일</span>
+                      <strong>{calendarEndDate || '선택 전'}</strong>
+                    </div>
+                  </div>
+                  <div className={styles.weekHeader} aria-hidden="true">
+                    {calendarWeekNames.map((week) => (
+                      <span
+                        key={week}
+                        className={week === '일' ? styles.sundayText : week === '토' ? styles.saturdayText : ''}
+                      >
+                        {week}
+                      </span>
+                    ))}
+                  </div>
+                  <div className={styles.calendarGrid}>
+                    {currentCalendarMonth.dates.map((date, index) => {
+                      if (!date) return <div key={`blank-${index}`} className={styles.calendarBlank} aria-hidden="true" />;
+
+                      const dayNumber = date.match(/\.(\d{2})\(/)?.[1] ?? date;
+                      const dayName = date.match(/\((.)\)/)?.[1] ?? '';
+                      const isStart = calendarStartDate === date;
+                      const isEnd = calendarEndDate === date;
+                      const isBetween = isCalendarDateBetween(date);
+                      const isSunday = dayName === '일';
+                      const isSaturday = dayName === '토';
+
+                      return (
+                        <button
+                          key={date}
+                          type="button"
+                          className={`${isSunday ? styles.holidayDate : ''} ${isSaturday ? styles.saturdayDate : ''} ${isBetween ? styles.selectedBetweenDate : ''} ${isStart ? styles.selectedStartDate : ''} ${isEnd ? styles.selectedEndDate : ''}`}
+                          onClick={() => selectPeriodDate(date)}
+                        >
+                          <strong>{dayNumber}</strong>
+                          <span>{dayName}</span>
+                          {isStart && <em>시작</em>}
+                          {isEnd && <em>종료</em>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className={styles.calendarActions}>
+                    <button
+                      type="button"
+                      className={styles.secondaryButton}
+                      onClick={() => {
+                        setCalendarStartDate('');
+                        setCalendarEndDate('');
+                      }}
+                    >
+                      초기화
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.primaryButton}
+                      onClick={applyCalendarPeriod}
+                      disabled={!calendarStartDate}
+                    >
+                      기간 적용
+                    </button>
+                  </div>
+                </>
+              )}
 
               {scheduleModal.type === 'addPlace' && (
                 <>
                   <div className={styles.travelOptionTabs} aria-label="일정 추가 옵션">
-                    {(['찜 목록', '검색', 'AI 추천'] as TravelAddSource[]).map((source) => (
+                    {(['찜 목록', '검색', 'AI추천'] as TravelAddSource[]).map((source) => (
                       <button
                         key={source}
                         type="button"
@@ -1576,6 +2873,8 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
                           setTravelAddSource(source);
                           setTravelKeywordFilter('전체');
                           setTravelSearchKeyword('');
+                          setAiExcludeContentIds([]);
+                          setAiRecommendRequestKey(0);
                         }}
                       >
                         {source}
@@ -1589,7 +2888,11 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
                         key={keywordFilter}
                         type="button"
                         className={travelKeywordFilter === keywordFilter ? styles.activeKeyword : ''}
-                        onClick={() => setTravelKeywordFilter(keywordFilter)}
+                        onClick={() => {
+                          setTravelKeywordFilter(keywordFilter);
+                          setAiExcludeContentIds([]);
+                          setAiRecommendRequestKey(0);
+                        }}
                       >
                         {keywordFilter}
                       </button>
@@ -1600,24 +2903,74 @@ function PlannerDetailModal({ planner, onClose, onComplete, variant = 'detail' }
                     <input
                       type="search"
                       value={travelSearchKeyword}
-                      onChange={(event) => setTravelSearchKeyword(event.target.value)}
+                      onChange={(event) => {
+                        setTravelSearchKeyword(event.target.value);
+                        setAiExcludeContentIds([]);
+                        setAiRecommendRequestKey(0);
+                      }}
                       placeholder="여행지명, 지역, 카테고리 검색"
                       aria-label="추가할 여행지 검색"
                     />
                   </div>
 
-                  <div className={styles.modalChoiceList}>
-                    {filteredAddPlaceCandidates.map((item) => (
-                      <button key={`${item.source}-${item.name}`} type="button" onClick={() => addPlace(scheduleModal.day, item.name)}>
-                        <strong>{item.name}</strong>
-                        <span>{item.region} · {item.type} · {item.source}</span>
+                  {travelAddSource === 'AI추천' && (
+                    <div className={styles.aiRecommendActions}>
+                      <span>현재 추천 장소를 제외하고 다른 후보를 다시 요청합니다.</span>
+                      <button
+                        type="button"
+                        onClick={requestDifferentAiRecommendations}
+                        disabled={plannerCandidatesLoading}
+                      >
+                        다른 추천 받기
                       </button>
-                    ))}
+                    </div>
+                  )}
 
-                    {filteredAddPlaceCandidates.length === 0 && (
+                  <div className={styles.modalChoiceList}>
+                    {plannerCandidatesError && (
+                      <div className={styles.emptyMiniState}>
+                        <strong>{plannerCandidatesError}</strong>
+                        <span>백엔드 일정 후보 API와 로그인 토큰 상태를 확인해주세요.</span>
+                      </div>
+                    )}
+
+                    {plannerCandidatesLoading && (
+                      <div className={styles.emptyMiniState}>
+                        <strong>일정 후보를 불러오는 중입니다.</strong>
+                        <span>{travelAddSource === 'AI추천' ? '선택한 지역과 조건에 맞는 추천 장소를 조회하고 있습니다.' : '관광지, 숙소, 식당, 행사 데이터를 조회하고 있습니다.'}</span>
+                      </div>
+                    )}
+
+                    {!plannerCandidatesLoading && !plannerCandidatesError && filteredAddPlaceCandidates.map((item) => {
+                      const image = item.image || getFavoriteImageSrc({ ...item, title: item.name, firstImage: item.image, savedAt: '', memo: item.address ?? '' });
+                      const address = item.address || '';
+
+                      return (
+                        <button
+                          key={`${item.source}-${item.contentId}`}
+                          type="button"
+                          className={styles.candidatePlaceCard}
+                          onClick={() => addPlace(scheduleModal.day, item)}
+                        >
+                          <img src={image} alt={item.name} />
+                          <span>
+                            <strong>{item.name}</strong>
+                            <small>{address || '주소 정보가 없습니다.'}</small>
+                          </span>
+                        </button>
+                      );
+                    })}
+
+                    {!plannerCandidatesLoading && !plannerCandidatesError && filteredAddPlaceCandidates.length === 0 && (
                       <div className={styles.emptyMiniState}>
                         <strong>검색 결과가 없습니다.</strong>
-                        <span>다른 검색어를 입력하거나 옵션을 변경해주세요.</span>
+                        <span>
+                          {travelAddSource === '찜 목록'
+                            ? '관심 목록에 저장한 장소가 없거나 조건에 맞는 항목이 없습니다.'
+                            : travelAddSource === 'AI추천'
+                              ? '추천 조건에 맞는 장소가 없습니다. 지역이나 키워드를 변경해주세요.'
+                              : '다른 검색어를 입력하거나 옵션을 변경해주세요.'}
+                        </span>
                       </div>
                     )}
                   </div>
