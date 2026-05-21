@@ -1,55 +1,75 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 import styles from '@/app/AdminPage/AdminPage.module.css';
 
 interface DashboardStats {
-  totalUsers: number;
-  totalReports: number;
-  totalComments: number;
   pendingReports: number;
+  totalCourses: number;
 }
 
-interface ReportData {
-  id: number;
-  userNickname: string;
+interface RecentReport {
+  reportId: number;
+  reporterNickname: string;
   reportType: string;
-  reportReason: string;
-  reportedContent: string;
-  reportDate: string;
-  status: '대기중' | '처리됨' | '반려됨';
+  reason: string;
+  status: string;
+  createdAt: string;
 }
 
-interface AdminDashboardProps {
-  stats: DashboardStats;
-  reports: ReportData[];
-}
+export default function AdminDashboard() {
+  const [stats, setStats] = useState<DashboardStats>({ pendingReports: 0, totalCourses: 0 });
+  const [recentReports, setRecentReports] = useState<RecentReport[]>([]);
+  const [loading, setLoading] = useState(true);
 
-export default function AdminDashboard({ stats, reports }: AdminDashboardProps) {
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken');
+    axios.get('/api/admin/dashboard', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then(res => {
+        setStats({
+          pendingReports: res.data.pendingReports,
+          totalCourses: res.data.totalCourses,
+        });
+        setRecentReports(res.data.recentReports);
+      })
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const getStatusLabel = (status: string) => {
+    if (status === 'PENDING') return '대기중';
+    if (status === 'ACCEPTED') return '처리됨';
+    if (status === 'REJECTED') return '반려됨';
+    return status;
+  };
+
+  const getStatusClass = (status: string) => {
+    if (status === 'PENDING') return styles['대기중'];
+    if (status === 'ACCEPTED') return styles['처리됨'];
+    if (status === 'REJECTED') return styles['반려됨'];
+    return '';
+  };
+
+  if (loading) return <div className={styles.emptyState}>로딩 중...</div>;
+
   return (
     <div className={styles.contentSection}>
       <h2>대시보드</h2>
 
-      {/* 통계 카드 */}
       <div className={styles.statsGrid}>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>총 사용자</div>
-          <div className={styles.statValue}>{stats.totalUsers}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>총 신고</div>
-          <div className={styles.statValue}>{stats.totalReports}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>총 댓글</div>
-          <div className={styles.statValue}>{stats.totalComments}</div>
-        </div>
         <div className={`${styles.statCard} ${styles.warning}`}>
-          <div className={styles.statLabel}>대기 중인 신고</div>
+          <div className={styles.statLabel}>미처리 신고</div>
           <div className={styles.statValue}>{stats.pendingReports}</div>
+        </div>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>전체 코스 수</div>
+          <div className={styles.statValue}>{stats.totalCourses}</div>
         </div>
       </div>
 
-      {/* 최근 신고 섹션 */}
       <div className={styles.recentSection}>
         <h3>최근 신고</h3>
         <table className={styles.table}>
@@ -57,31 +77,34 @@ export default function AdminDashboard({ stats, reports }: AdminDashboardProps) 
             <tr>
               <th>신고자</th>
               <th>신고 유형</th>
-              <th>사유</th>
-              <th>신고 날짜</th>
+              <th>신고 내용</th>
+              <th>신고일</th>
               <th>상태</th>
-              <th>작업</th>
             </tr>
           </thead>
           <tbody>
-            {reports.slice(0, 5).map((report) => (
-              <tr key={report.id}>
-                <td>{report.userNickname}</td>
+            {recentReports.map((report) => (
+              <tr key={report.reportId}>
+                <td>{report.reporterNickname}</td>
                 <td>{report.reportType}</td>
-                <td>{report.reportReason}</td>
-                <td>{report.reportDate}</td>
                 <td>
-                  <span className={`${styles.status} ${styles[report.status]}`}>
-                    {report.status}
-                  </span>
+                  <div style={{ maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {report.reason}
+                  </div>
                 </td>
+                <td>{new Date(report.createdAt).toLocaleDateString('ko-KR')}</td>
                 <td>
-                  <button className={styles.actionBtn}>처리</button>
+                  <span className={`${styles.status} ${getStatusClass(report.status)}`}>
+                    {getStatusLabel(report.status)}
+                  </span>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        {recentReports.length === 0 && (
+          <div className={styles.emptyState}>최근 신고가 없습니다.</div>
+        )}
       </div>
     </div>
   );

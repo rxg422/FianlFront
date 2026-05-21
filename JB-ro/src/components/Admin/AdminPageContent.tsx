@@ -6,69 +6,17 @@ import AdminHeader from './AdminHeader';
 import AdminSidebar from './AdminSidebar';
 import AdminDashboard from './AdminDashboard';
 import AdminReports from './AdminReports';
+import AdminReportDetail from './AdminReportDetail';
 import AdminUsers from './AdminUsers';
 import styles from '@/app/AdminPage/AdminPage.module.css';
 
 type MenuId = 'home' | 'recent' | 'comments' | 'reports' | 'course' | 'ratings';
-
-interface DashboardStats {
-  totalUsers: number;
-  totalReports: number;
-  totalComments: number;
-  pendingReports: number;
-}
-
-interface ReportData {
-  id: number;
-  userNickname: string;
-  reportType: string;
-  reportReason: string;
-  reportedContent: string;
-  reportDate: string;
-  status: '대기중' | '처리됨' | '반려됨';
-}
-
-// Mockup 데이터
-const MOCKUP_STATS: DashboardStats = {
-  totalUsers: 245,
-  totalReports: 18,
-  totalComments: 892,
-  pendingReports: 3,
-};
-
-const MOCKUP_REPORTS: ReportData[] = [
-  {
-    id: 1,
-    userNickname: '사용자1',
-    reportType: '부적절한 콘텐츠',
-    reportReason: '욕설 포함',
-    reportedContent: '부적절한 댓글...',
-    reportDate: '2026-05-20',
-    status: '대기중',
-  },
-  {
-    id: 2,
-    userNickname: '사용자2',
-    reportType: '스팸',
-    reportReason: '광고 성격의 댓글',
-    reportedContent: '상품 광고...',
-    reportDate: '2026-05-19',
-    status: '처리됨',
-  },
-  {
-    id: 3,
-    userNickname: '사용자3',
-    reportType: '사기',
-    reportReason: '거짓 정보',
-    reportedContent: '잘못된 정보...',
-    reportDate: '2026-05-18',
-    status: '대기중',
-  },
-];
+type ReportView = { type: 'list' } | { type: 'detail'; reportId: number };
 
 export default function AdminPageContent() {
   const router = useRouter();
   const [currentMenu, setCurrentMenu] = useState<MenuId>('home');
+  const [reportView, setReportView] = useState<ReportView>({ type: 'list' });
   const [adminInfo, setAdminInfo] = useState({ nickname: '관리자', profileImg: null as string | null });
 
   useEffect(() => {
@@ -91,6 +39,11 @@ export default function AdminPageContent() {
     }
   }, []);
 
+  const handleMenuChange = (menu: MenuId) => {
+    setCurrentMenu(menu);
+    setReportView({ type: 'list' });
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
@@ -100,9 +53,21 @@ export default function AdminPageContent() {
   const renderContent = () => {
     switch (currentMenu) {
       case 'home':
-        return <AdminDashboard stats={MOCKUP_STATS} reports={MOCKUP_REPORTS} />;
+        return <AdminDashboard />;
       case 'reports':
-        return <AdminReports reports={MOCKUP_REPORTS} />;
+        if (reportView.type === 'detail') {
+          return (
+            <AdminReportDetail
+              reportId={reportView.reportId}
+              onBack={() => setReportView({ type: 'list' })}
+            />
+          );
+        }
+        return (
+          <AdminReports
+            onDetail={(reportId) => setReportView({ type: 'detail', reportId })}
+          />
+        );
       case 'recent':
       case 'comments':
       case 'course':
@@ -116,16 +81,15 @@ export default function AdminPageContent() {
           </div>
         );
       default:
-        return <AdminDashboard stats={MOCKUP_STATS} reports={MOCKUP_REPORTS} />;
+        return <AdminDashboard />;
     }
   };
 
   return (
     <div className={styles.adminContainer}>
       <AdminHeader adminInfo={adminInfo} onLogout={handleLogout} />
-
       <div className={styles.adminContent}>
-        <AdminSidebar currentMenu={currentMenu} onMenuChange={setCurrentMenu} />
+        <AdminSidebar currentMenu={currentMenu} onMenuChange={handleMenuChange} />
         <main className={styles.mainContent}>{renderContent()}</main>
       </div>
     </div>

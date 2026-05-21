@@ -68,7 +68,6 @@ const regions = [
 ];
 
 const ITEMS_PER_PAGE = 25;
-const API_BASE_URL = "http://localhost:8081";
 
 export default function TravelList() {
   const router = useRouter();
@@ -83,25 +82,25 @@ export default function TravelList() {
   const [items, setItems] = useState<TravelItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [userId, setUserId] = useState<number | null>(null);
 
-  // 토큰에서 userId 추출
-  const token = localStorage.getItem('accessToken');
-
-    const [userId, setUserId] = useState<number | null>(null);
-
-    useEffect(() => {
-      const token = localStorage.getItem("accessToken");
-      if (!token) return;
-      try {
-        const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-        const payload = JSON.parse(
-          decodeURIComponent(
-            atob(base64).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")
-          )
-        );
-        setUserId(payload.memberId);
-      } catch { setUserId(null); }
-    }, []);
+  // JWT 파싱 → userId 세팅
+  useEffect(() => {
+    const token = localStorage.getItem("accessToken");
+    if (!token) {
+      setUserId(0); // 비로그인 확정
+      return;
+    }
+    try {
+      const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const payload = JSON.parse(
+        decodeURIComponent(
+          atob(base64).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")
+        )
+      );
+      setUserId(payload.memberId);
+    } catch { setUserId(0); }
+  }, []);
 
   const selectedCategoryLabel = useMemo(() => {
     const found = categories.find(
@@ -140,13 +139,11 @@ export default function TravelList() {
     if (selectedRegion) params.set("regionCd", selectedRegion);
     params.set("page", String(currentPage));
     params.set("limit", String(ITEMS_PER_PAGE));
-    if (userId !== null) params.set("userId", String(userId));
+    if (userId !== null && userId !== 0) params.set("userId", String(userId));
 
     try {
       const response = await api.get(`/api/tourList?${params}`);
-
       const data: TravelListResponse = response.data;
-
       setItems(data.list);
       setTotalCount(data.totalCount);
     } catch (error) {
@@ -156,8 +153,10 @@ export default function TravelList() {
     }
   };
 
+  // userId 확정된 후에만 fetch
   useEffect(() => {
-  fetchTravelList();
+    if (userId === null) return;
+    fetchTravelList();
   }, [selectedCategoryId, selectedSort, selectedRegion, currentPage, userId]);
 
   const handleSearch = () => {
@@ -165,14 +164,17 @@ export default function TravelList() {
   };
 
   const toggleLike = async (contentId: number) => {
-    if (userId === null) {
+    if (!userId) {
       setIsLoginModalOpen(true);
       return;
     }
 
     try {
+      const token = localStorage.getItem("accessToken");
       const response = await api.post(
-        `/api/tourList/favorite/${contentId}?userId=${userId}`
+        `/api/tourList/favorite/${contentId}`,
+        null,
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
       );
 
       const result = response.data;

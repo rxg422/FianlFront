@@ -4,8 +4,11 @@ import axios from 'axios';
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/api\/?$/, '') ?? 'http://localhost:8081',
   withCredentials: true,
+  headers: {
+    'Cache-Control': 'no-cache',
+    'Pragma': 'no-cache',
+  }
 });
-
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('accessToken');
   if (token) {

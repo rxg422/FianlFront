@@ -22,10 +22,7 @@ interface TravelItem {
   firstImage2?: string; addr1: string; addr2?: string;
   mapX?: number; mapY?: number; favoriteCount: number;
   likedYn: 'Y'|'N'; reviewCount: number;
-}
-interface LocalEvent {
-  id: number; name: string; region: string; period: string;
-  tag: string; tagBg: string; tagColor: string; desc: string;
+  eventStartDate?: string; eventEndDate?: string;
 }
 interface SvgRegion { id: string; name: string; d: string; labelX: number; labelY: number; }
 interface Particle  { id: number; left: number; delay: number; duration: number; size: number; extra: number; }
@@ -99,14 +96,6 @@ const getDaily3Courses = (dayIdx: number): Course[] => {
   return group;
 };
 
-// ── 행사 ─────────────────────────────────────────────────────
-const LOCAL_EVENTS: LocalEvent[] = [
-  { id:1, name:'전주국제영화제',     region:'전주', period:'05.01 – 05.10', tag:'축제', tagBg:'#e8edf7', tagColor:'#2d4a8a', desc:'국내 최대 독립·예술 영화 축제. 전주 일원 영화관과 야외 상영장에서 국내외 수준 높은 작품들을 만나보세요.' },
-  { id:2, name:'익산 서동축제',      region:'익산', period:'05.15 – 05.17', tag:'문화', tagBg:'#eaf2ee', tagColor:'#2b5c45', desc:'백제 무왕과 신라 선화공주의 애틋한 사랑을 주제로 한 역사 문화 축제. 화려한 퍼레이드와 체험 행사가 진행됩니다.' },
-  { id:3, name:'고창 청보리밭 축제', region:'고창', period:'04.20 – 05.12', tag:'자연', tagBg:'#e8f5e8', tagColor:'#2d6b2d', desc:'드넓은 청보리밭을 배경으로 봄의 싱그러움을 만끽할 수 있는 축제. 사진 명소로도 유명합니다.' },
-  { id:4, name:'부안 변산 벚꽃축제', region:'부안', period:'04.05 – 04.15', tag:'자연', tagBg:'#fdf0f0', tagColor:'#a04040', desc:'변산반도 일대의 화사한 벚꽃과 바다가 어우러지는 봄 축제. 해안도로 드라이브와 함께 즐기세요.' },
-  { id:5, name:'남원 춘향제',        region:'남원', period:'05.20 – 05.25', tag:'전통', tagBg:'#f0ede5', tagColor:'#7a5c2e', desc:'춘향전의 고장 남원에서 열리는 전통문화 축제. 판소리 공연, 그네뛰기 등 다채로운 행사가 열립니다.' },
-];
 
 const TAG_COLORS_HISTORY: Record<string, TagColor> = {
   후백제:{bg:'#f5eee8',color:'#8b4513'}, 조선:{bg:'#eaf2ee',color:'#2b5c45'},
@@ -170,6 +159,7 @@ const Home = () => {
   const [aiParticles,      setAiParticles]      = useState<Particle[]>([]);
   // 인기 여행지 — API에서 받아오는 구조 (초기값 빈 배열)
   const [popularSites, setPopularSites] = useState<TravelItem[]>([]);
+  const [localEvents,  setLocalEvents]  = useState<TravelItem[]>([]);
 
   // ── AI 역사 스토리 호출 (하루 1회 캐싱 로직 추가) ───────────────────
   useEffect(() => {
@@ -219,24 +209,51 @@ const Home = () => {
   },[]);
 
   // 인기 여행지 API fetch — 실제 엔드포인트로 교체
-  useEffect(()=>{
-    api.get('/api/tourList?sort=popular&limit=3')
+    useEffect(()=>{
+     api.get('/api/tourList?sort=popular&limit=3')
       .then(response=>setPopularSites(response.data.list?.slice(0,3) || []))
       .catch(()=>{});
-  },[]);
+ },[]);
+
+useEffect(()=>{
+  api.get('/api/tourList?categoryId=3&status=ongoing&limit=10')
+    .then(res => {
+      const list = res.data.list || [];
+      if(list.length > 0) { setLocalEvents(list); return; }
+      return api.get('/api/tourList?categoryId=3&status=upcoming&limit=10');
+    })
+    .then(res => {
+      if(!res) return;
+      const list = res.data.list || [];
+      if(list.length > 0) { setLocalEvents(list); return; }
+      return api.get('/api/tourList?categoryId=3&limit=10');
+    })
+    .then(res => {
+      if(!res) return;
+      setLocalEvents(res.data.list || []);
+    })
+    .catch(()=>{});
+},[]);
 
   const timerRef = useRef<ReturnType<typeof setInterval>|null>(null);
   const startEventTimer = useCallback(()=>{
     if(timerRef.current) clearInterval(timerRef.current);
-    timerRef.current = setInterval(()=>{ setEventIdx(prev=>(prev+1)%LOCAL_EVENTS.length); },4500);
+    timerRef.current = setInterval(()=>{ setEventIdx(prev=>localEvents.length > 0 ? (prev+1)%localEvents.length : 0); },4500);
   },[]);
   useEffect(()=>{ startEventTimer(); return()=>{ if(timerRef.current) clearInterval(timerRef.current); }; },[startEventTimer]);
   const goToEvent=(idx:number)=>{ setEventIdx(idx); startEventTimer(); };
 
-  const moveRegion=(region:string)=>{
-    setActiveRegion(region);
-    setTimeout(()=>{ router.push(`/travel?region=${encodeURIComponent(region)}`); },180);
-  };
+  const REGION_CODE_MAP: Record<string, number> = {
+  전주: 110, 군산: 130, 익산: 140, 정읍: 180, 남원: 190,
+  김제: 210, 고창: 790, 부안: 800, 완주: 710, 무주: 730,
+  임실: 750, 진안: 720, 장수: 740, 순창: 770,
+};
+
+const moveRegion=(region:string)=>{
+  setActiveRegion(region);
+  const code = REGION_CODE_MAP[region];
+  setTimeout(()=>{ router.push(code ? `/travel?region=${code}` : '/travel'); },180);
+};
 
   useEffect(()=>{
     document.body.style.overflow = historyModalOpen?'hidden':'';
@@ -396,6 +413,7 @@ const Home = () => {
                       <p className={styles.popularCardName}>{site.title}</p>
                       <p className={styles.popularCardRegion}>{site.addr1}</p>
                       <div className={styles.popularCardStats}>
+                        <span className={styles.popularStat}>♡ {site.favoriteCount.toLocaleString()}</span>
                         <span className={styles.popularStat}>리뷰 {site.reviewCount.toLocaleString()}개</span>
                       </div>
                     </div>
@@ -415,27 +433,43 @@ const Home = () => {
                 <Link href="/travel?categoryId=3" className={styles.moreLink}>전체보기 →</Link>
               </div>
               <div className={styles.eventCarousel}>
-                <button className={styles.carouselBtn} onClick={()=>goToEvent((eventIdx-1+LOCAL_EVENTS.length)%LOCAL_EVENTS.length)} aria-label="이전">‹</button>
-                <Link href={`/travel/${LOCAL_EVENTS[eventIdx].id}`} className={styles.eventSlide}>
-                  <div className={styles.eventSlideImg}/>
-                  <div className={styles.eventSlideBody}>
-                    <div className={styles.eventSlideMeta}>
-                      <span className={styles.eventSlideTag} style={{background:LOCAL_EVENTS[eventIdx].tagBg,color:LOCAL_EVENTS[eventIdx].tagColor}}>
-                        {LOCAL_EVENTS[eventIdx].tag}
-                      </span>
-                      <span className={styles.eventSlidePeriod}>{LOCAL_EVENTS[eventIdx].period}</span>
-                      <span className={styles.eventSlideRegion}>📍 {LOCAL_EVENTS[eventIdx].region}</span>
-                    </div>
-                    <h4 className={styles.eventSlideName}>{LOCAL_EVENTS[eventIdx].name}</h4>
-                    <p className={styles.eventSlideDesc}>{LOCAL_EVENTS[eventIdx].desc}</p>
-                  </div>
-                </Link>
-                <button className={styles.carouselBtn} onClick={()=>goToEvent((eventIdx+1)%LOCAL_EVENTS.length)} aria-label="다음">›</button>
+                <button className={styles.carouselBtn} onClick={()=>goToEvent((eventIdx-1+localEvents.length)%localEvents.length)} aria-label="이전">‹</button>
+{localEvents[eventIdx] && (
+  <Link href={`/travel/${localEvents[eventIdx].contentId}`} className={styles.eventSlide}>
+   {localEvents[eventIdx]?.firstImage
+  ? <img src={localEvents[eventIdx].firstImage} alt={localEvents[eventIdx].title} className={styles.eventSlideImg}/>
+  : <div className={styles.eventSlideImg}/>
+}
+    <div className={styles.eventSlideBody}>
+      <div className={styles.eventSlideMeta}>
+        <span className={styles.eventSlideTag} style={{background:'#e8edf7', color:'#2d4a8a'}}>
+          축제
+        </span>
+        {(() => {
+  const today = new Date();
+  const start = localEvents[eventIdx].eventStartDate ? new Date(localEvents[eventIdx].eventStartDate) : null;
+  const end   = localEvents[eventIdx].eventEndDate   ? new Date(localEvents[eventIdx].eventEndDate)   : null;
+  if (start && end && today >= start && today <= end)
+    return <span className={styles.eventStatusBadge} style={{background:'#e8f5e8', color:'#2d6b2d'}}>진행중</span>;
+  if (start && today < start)
+    return <span className={styles.eventStatusBadge} style={{background:'#fff3e0', color:'#e65100'}}>예정</span>;
+  return null;
+})()}
+        <span className={styles.eventSlidePeriod}>
+          {localEvents[eventIdx].eventStartDate} – {localEvents[eventIdx].eventEndDate}
+        </span>
+        <span className={styles.eventSlideRegion}>📍 {localEvents[eventIdx].addr1.split(' ')[1] || localEvents[eventIdx].addr1}</span>
+      </div>
+      <h4 className={styles.eventSlideName}>{localEvents[eventIdx].title}</h4>
+    </div>
+  </Link>
+)}
+<button className={styles.carouselBtn} onClick={()=>goToEvent((eventIdx+1)%localEvents.length)} aria-label="다음">›</button>
               </div>
               <div className={styles.carouselDots}>
-                {LOCAL_EVENTS.map((_,i)=>(
-                  <button key={i} className={`${styles.carouselDot} ${i===eventIdx?styles.carouselDotActive:''}`} onClick={()=>goToEvent(i)} aria-label={`${i+1}번 행사`}/>
-                ))}
+                {localEvents.map((_,i)=>(
+  <button key={i} className={`${styles.carouselDot} ${i===eventIdx?styles.carouselDotActive:''}`} onClick={()=>goToEvent(i)} aria-label={`${i+1}번 행사`}/>
+))}
               </div>
             </section>
 
