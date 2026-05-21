@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // 1. 백엔드(Spring Boot)용 axios 인스턴스
 const api = axios.create({
-  baseURL: 'http://localhost:8081',
+  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/api\/?$/, '') ?? 'http://localhost:8081',
   withCredentials: true,
   headers: {
     'Cache-Control': 'no-cache',

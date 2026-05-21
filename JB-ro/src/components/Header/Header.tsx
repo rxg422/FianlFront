@@ -2,13 +2,13 @@
 import axiosInstance from '@/utils/axiosInstance';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import LoginModal from '../LoginModal/LoginModal';
 import styles from './Header.module.css';
 
 interface UserInfo {
   nickname: string;
   profileImg: string | null;
+  role: string;
 }
 
 interface MyPageProfile {
@@ -28,6 +28,7 @@ const decodeTokenUserInfo = (token: string): UserInfo | null => {
     return {
       nickname: payload.nickname || '회원',
       profileImg: payload.profileImg || payload.profile || null,
+      role: payload.role || 'USER',
     };
   } catch {
     return null;
@@ -37,12 +38,23 @@ const decodeTokenUserInfo = (token: string): UserInfo | null => {
 const Header = () => {
   const [isIframe, setIsIframe] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isLoginGuideOpen, setIsLoginGuideOpen] = useState(false);
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   const [lang, setLang] = useState<'KO' | 'EN'>('KO');
-  const pathname = usePathname();
 
   useEffect(() => {
     setIsIframe(window.self !== window.top);
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const loginError = params.get('loginError');
+
+    if (!loginError) return;
+
+    setIsLoginGuideOpen(true);
+    const nextUrl = `${window.location.pathname}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl || '/');
   }, []);
   
   useEffect(() => {
@@ -55,13 +67,10 @@ const Header = () => {
         return;
       }
 
-      const tokenUserInfo = decodeTokenUserInfo(token);
-
-      if (!tokenUserInfo) {
-        localStorage.removeItem('accessToken');
-        setUserInfo(null);
-        return;
-      }
+      const tokenUserInfo = decodeTokenUserInfo(token) ?? {
+        nickname: '회원',
+        profileImg: null,
+      };
 
       setUserInfo(tokenUserInfo);
 
@@ -72,6 +81,7 @@ const Header = () => {
         setUserInfo({
           nickname: response.data.nickname || tokenUserInfo.nickname,
           profileImg: response.data.profile || null,
+          role: tokenUserInfo.role,
         });
       } catch (error) {
         console.error('헤더 프로필 조회 실패', error);
@@ -105,10 +115,17 @@ const Header = () => {
   const toggleLang = () => setLang(prev => prev === 'KO' ? 'EN' : 'KO');
 
   const handleMyPageClick = (e: React.MouseEvent) => {
-    if (!userInfo) {
+    const token = localStorage.getItem('accessToken');
+
+    if (!token) {
       e.preventDefault();
-      setIsModalOpen(true);
+      setIsLoginGuideOpen(true);
     }
+  };
+
+  const openLoginFromGuide = () => {
+    setIsLoginGuideOpen(false);
+    setIsModalOpen(true);
   };
 
   if (isIframe) return null;
@@ -145,9 +162,13 @@ const Header = () => {
               </li>
 
               <li>
-                <Link href="/MyPage" onClick={handleMyPageClick}>
-                  마이페이지
-                </Link>
+                {userInfo?.role === 'ADMIN' ? (
+                  <Link href="/AdminPage">관리자페이지</Link>
+                ) : (
+                  <Link href="/MyPage" onClick={handleMyPageClick}>
+                    마이페이지
+                  </Link>
+                )}
               </li>
             </ul>
           </nav>
@@ -175,6 +196,23 @@ const Header = () => {
           </div>
         </div>
       </header>
+
+      {isLoginGuideOpen && (
+        <div className={styles.guideOverlay} onClick={() => setIsLoginGuideOpen(false)}>
+          <section className={styles.guideModal} onClick={(event) => event.stopPropagation()}>
+            <strong>로그인이 필요한 메뉴입니다.</strong>
+            <p>마이페이지에서는 회원정보, 관심 목록, 여행 플래너를 관리할 수 있습니다. 로그인 후 이용하시겠습니까?</p>
+            <div className={styles.guideActions}>
+              <button type="button" className={styles.guideCancelBtn} onClick={() => setIsLoginGuideOpen(false)}>
+                취소
+              </button>
+              <button type="button" className={styles.guideLoginBtn} onClick={openLoginFromGuide}>
+                로그인하기
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       <LoginModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </>

@@ -1,0 +1,434 @@
+.adminContainer {
+  --primary: var(--color-primary-green, #2b5c45);
+  --primary-hover: var(--color-primary-green-hover, #1e4231);
+  --primary-soft: #eaf2ee;
+  --accent: #d4a84b;
+  --accent-soft: #f7dc7b;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --warning: #f59e0b;
+  --warning-soft: #fef3c7;
+  --bg: var(--color-bg-primary, #fdfbf6);
+  --surface: var(--color-white, #ffffff);
+  --border: var(--color-border, #e8e4d9);
+  --text: var(--color-text-main, #333333);
+  --muted: var(--color-text-muted, #666666);
+
+  min-height: 100vh;
+  background:
+    linear-gradient(180deg, rgba(43, 92, 69, 0.08), transparent 280px),
+    var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 헤더 */
+.adminHeader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.headerContent {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.adminHeader h1 {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--primary);
+  margin: 0;
+}
+
+.adminProfile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profileInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--primary-soft);
+}
+
+.label {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.nickname {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.logoutBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.logoutBtn:hover {
+  background: var(--danger);
+  color: white;
+}
+
+/* 메인 레이아웃 */
+.adminContent {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 120px 24px 40px;
+}
+
+/* 사이드바 */
+.sidebar {
+  position: sticky;
+  top: 120px;
+  height: fit-content;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  box-shadow: 0 10px 28px rgba(31, 107, 74, 0.08);
+}
+
+.menuSection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+}
+
+.menuItem:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.menuItem.active {
+  background: var(--primary);
+  color: white;
+}
+
+/* 메인 콘텐츠 */
+.mainContent {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 28px 32px;
+  box-shadow: 0 10px 28px rgba(31, 107, 74, 0.08);
+}
+
+.contentSection {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.contentSection h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--primary);
+  margin: 0 0 12px;
+}
+
+.contentSection h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 12px;
+}
+
+/* 대시보드 통계 */
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.statCard {
+  padding: 20px;
+  background: linear-gradient(135deg, var(--primary-soft), rgba(43, 92, 69, 0.05));
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.statCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(31, 107, 74, 0.12);
+}
+
+.statCard.warning {
+  background: linear-gradient(135deg, var(--warning-soft), rgba(245, 158, 11, 0.05));
+  border-color: var(--warning-soft);
+}
+
+.statLabel {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.statValue {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.statCard.warning .statValue {
+  color: var(--warning);
+}
+
+/* 테이블 */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.table thead {
+  background: var(--primary-soft);
+  border-bottom: 2px solid var(--border);
+}
+
+.table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 14px 16px;
+  font-size: 14px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+
+.table tbody tr:hover {
+  background: rgba(43, 92, 69, 0.03);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* 상태 배지 */
+.status {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.status.대기중 {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.status.처리됨 {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.status.반려됨 {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* 액션 버튼 */
+.actionBtn {
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.actionBtn:hover {
+  background: var(--primary);
+  color: white;
+}
+
+/* 최근 섹션 */
+.recentSection {
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+/* 빈 상태 */
+.emptyState {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* 반응형 */
+@media (max-width: 1024px) {
+  .adminContent {
+    grid-template-columns: 240px 1fr;
+    gap: 16px;
+    padding: 120px 16px 40px;
+  }
+
+  .mainContent {
+    padding: 20px 24px;
+  }
+
+  .statsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .adminContent {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .sidebar {
+    position: static;
+    padding: 12px;
+    margin-bottom: 16px;
+  }
+
+  .menuSection {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .menuItem {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .statsGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .statValue {
+    font-size: 24px;
+  }
+
+  .table {
+    font-size: 12px;
+  }
+
+  .table th,
+  .table td {
+    padding: 10px 12px;
+  }
+
+  .headerContent {
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .adminHeader h1 {
+    font-size: 20px;
+  }
+
+  .adminProfile {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .adminContainer {
+    padding: 0;
+  }
+
+  .adminHeader {
+    padding: 12px 16px;
+  }
+
+  .adminContent {
+    padding: 100px 12px 24px;
+  }
+
+  .mainContent {
+    padding: 16px;
+    border-radius: 6px;
+  }
+
+  .statsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .table {
+    font-size: 11px;
+    overflow-x: auto;
+  }
+
+  .contentSection h2 {
+    font-size: 18px;
+  }
+}
