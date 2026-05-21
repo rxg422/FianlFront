@@ -10,7 +10,7 @@ import api from '@/utils/api';
 interface TagColor { bg: string; color: string; }
 interface HistoryStory {
   id: number; title: string; desc: string; fullDesc: string;
-  tag: string; date: string; place: string; relatedSites: string[];
+  tag: string; date: string; place: string; relatedSites: string[]; image: string;
 }
 interface Course {
   id: number; emoji: string; title: string; subDesc: string;
@@ -52,25 +52,25 @@ const SEASON_KEYWORDS: Record<Season, string[]> = {
 const HISTORY_STORIES: HistoryStory[] = [
   { id:1, title:'견훤, 후백제를 세우다', desc:'후삼국 시대, 견훤은 전주를 중심으로 후백제를 건국하고 오랫동안 세력을 유지했습니다.',
     fullDesc:`900년, 신라의 장군 견훤은 완산주(전주)를 도읍으로 삼아 후백제를 건국했습니다. 신라 말의 혼란기, 중앙 귀족들의 수탈과 지방 호족의 반발 속에서 견훤은 뛰어난 군사력과 민심을 등에 업고 새로운 나라를 세웠습니다.\n\n후백제는 전라도 일대를 중심으로 충청 남부까지 세력을 넓혔으며, 전성기에는 신라와 고려 모두를 위협하는 강국으로 성장했습니다.\n\n장남 신검이 반란을 일으켜 견훤을 금산사에 유폐시켰습니다. 탈출한 견훤은 고려 왕건에게 귀순하고, 결국 자신이 세운 나라를 멸망시키는 데 힘을 보태게 됩니다.\n\n전주 동고산성은 후백제의 궁성터로 추정되는 곳으로, 지금도 당시의 역사 흔적이 남아 있습니다.`,
-    tag:'후백제', date:'900년', place:'전주 동고산성', relatedSites:['동고산성','경기전','전주한옥마을'] },
+    tag:'후백제', date:'900년', place:'전주 동고산성', relatedSites:['동고산성','경기전','전주한옥마을'], image:'/images/history-1.png' },
   { id:2, title:'동학농민운동의 발원지', desc:'고부에서 시작된 동학농민운동은 조선 말기 최대 민중 봉기로 전북 전역에 불꽃처럼 번졌습니다.',
     fullDesc:`1894년 1월, 전라도 고부의 군수 조병갑의 탐학에 맞서 전봉준이 농민들을 이끌고 봉기했습니다.\n\n농민군은 황토현 전투에서 관군을 대파하고 전주성까지 점령했습니다.\n\n전봉준을 비롯한 지도부는 처형되었지만, 이 운동의 정신은 이후 3·1운동과 근대 민주주의의 씨앗이 되었습니다.`,
-    tag:'조선', date:'1894년', place:'정읍 황토현', relatedSites:['황토현 전적지','전봉준 생가','고부 관아터'] },
+    tag:'조선', date:'1894년', place:'정읍 황토현', relatedSites:['황토현 전적지','전봉준 생가','고부 관아터'], image:'/images/history-2.png' },
   { id:3, title:'백제의 찬란한 문화, 미륵사', desc:'무왕이 창건한 미륵사는 백제 최대의 사찰로 동아시아 불교 문화 교류의 중심이었습니다.',
     fullDesc:`639년, 백제 무왕과 왕비 사택씨는 익산 용화산 아래에 미륵사를 창건했습니다.\n\n미륵사는 동양 최대의 사찰로 3탑 3금당이라는 독특한 구조를 지니고 있었습니다.\n\n2009년 석탑 해체 보수 과정에서 사리봉안기가 발견되어 탑의 건립 연도(639년)가 밝혀졌습니다.`,
-    tag:'백제', date:'639년', place:'익산 미륵사지', relatedSites:['미륵사지 석탑','국립익산박물관','왕궁리 유적'] },
+    tag:'백제', date:'639년', place:'익산 미륵사지', relatedSites:['미륵사지 석탑','국립익산박물관','왕궁리 유적'], image:'/images/history-3.png' },
   { id:4, title:'이성계와 황산대첩', desc:'고려 말 이성계는 황산에서 왜구를 격파하고 조선 건국의 발판을 마련했습니다.',
     fullDesc:`1380년 음력 8월, 이성계는 운봉 황산에서 왜구를 맞아 결정적인 승리를 거뒀습니다.\n\n이성계는 뛰어난 전술로 왜구의 수장 아지발도를 활로 쏘아 죽이고 왜구 수천 명을 섬멸하였습니다.\n\n황산대첩은 이성계가 12년 후 조선을 건국하는 데 결정적인 명망을 쌓은 역사적 전투였습니다.`,
-    tag:'고려', date:'1380년', place:'전주 오목대', relatedSites:['오목대','경기전','전주한옥마을'] },
+    tag:'고려', date:'1380년', place:'전주 오목대', relatedSites:['오목대','경기전','전주한옥마을'], image:'/images/history-4.png' },
   { id:5, title:'선운사와 동백꽃 전설', desc:'고창 선운사는 천년 고찰로 봄마다 동백꽃이 경내를 붉게 물들입니다.',
     fullDesc:`577년 백제 위덕왕 때 창건한 선운사는 도솔산 기슭의 천년 고찰입니다.\n\n경내에는 수령 500년을 넘긴 동백나무 3,000여 그루가 군락을 이루며 봄이면 새빨간 꽃을 피웁니다.\n\n가을이면 꽃무릇이 만개해 경내가 붉은 물결로 넘실댑니다.`,
-    tag:'삼국시대', date:'577년', place:'고창 선운사', relatedSites:['선운사','도솔암','선운산 도립공원'] },
+    tag:'삼국시대', date:'577년', place:'고창 선운사', relatedSites:['선운사','도솔암','선운산 도립공원'], image:'/images/history-5.png' },
   { id:6, title:'김제 벽골제, 고대의 저수지', desc:'삼국시대 축조된 벽골제는 한반도 최고(最古)의 저수지입니다.',
     fullDesc:`330년 전라북도 김제에 축조된 벽골제는 한반도에서 가장 오래된 저수지입니다.\n\n둘레가 약 3km에 달하는 대규모 공사로 체계적인 수리 시설이었습니다.\n\n매년 가을 김제 지평선 축제 때 벽골제 일대에서 풍성한 문화 행사가 펼쳐집니다.`,
-    tag:'삼국시대', date:'330년', place:'김제 벽골제', relatedSites:['벽골제','김제 지평선 축제장','금산사'] },
+    tag:'삼국시대', date:'330년', place:'김제 벽골제', relatedSites:['벽골제','김제 지평선 축제장','금산사'], image:'/images/history-6.png' },
   { id:7, title:'정읍사와 망부석 전설', desc:'현존하는 유일한 백제 가요 정읍사에는 남편을 기다리는 아내의 애절한 마음이 담겨 있습니다.',
     fullDesc:`정읍사는 현재까지 전해 내려오는 유일한 백제 가요입니다.\n\n전설에 따르면 정읍의 한 여인이 망부석 고개에 올라 밤마다 남편의 귀환을 기다렸다고 합니다.\n\n오늘날 정읍 시내에는 망부상이 세워져 있어 정읍사의 정신을 기리고 있습니다.`,
-    tag:'백제', date:'600년대', place:'정읍 망부상', relatedSites:['정읍 망부상','내장산','황토현 전적지'] },
+    tag:'백제', date:'600년대', place:'정읍 망부상', relatedSites:['정읍 망부상','내장산','황토현 전적지'], image:'/images/history-7.png' },
 ];
 
 // ── 코스 데이터 ───────────────────────────────────────────────
@@ -334,7 +334,7 @@ const moveRegion=(region:string)=>{
                 ))}
               </div>
             </div>
-            <button className={`${styles.aiStartBtn} ${styles[`aiStartBtn_${season}`]}`}>
+            <button className={`${styles.aiStartBtn} ${styles[`aiStartBtn_${season}`]}`} onClick={() => router.push('/plan/ai')}>
               AI 플래너 시작하기 →
             </button>
           </div>
@@ -487,7 +487,7 @@ const moveRegion=(region:string)=>{
                   <span className={styles.historyCardHeading}>오늘의 역사 이야기</span>
                   <span className={styles.historyDateBadge}>{todayHistory.date}</span>
                 </div>
-                <div className={styles.historyCardImage}/>
+                <div className={styles.historyCardImage} style={{backgroundImage: `url(${HISTORY_STORIES.find(s => s.title === todayHistory.title)?.image || '/images/history-1.png'})`, backgroundSize: 'cover', backgroundPosition: 'center'}}/>
                 <div className={styles.historyCardBody}>
                   <span className={styles.historyCardTag} style={{background:tagStyle.bg,color:tagStyle.color}}>{todayHistory.tag}</span>
                   <h4 className={styles.historyCardTitle}>{todayHistory.title}</h4>
@@ -509,7 +509,7 @@ const moveRegion=(region:string)=>{
         <div className={styles.modalOverlay} onClick={()=>setHistoryModalOpen(false)}>
           <div className={styles.modalPanel} onClick={e=>e.stopPropagation()}>
             <button className={styles.modalClose} onClick={()=>setHistoryModalOpen(false)} aria-label="닫기">✕</button>
-            <div className={styles.modalImage}/>
+            <div className={styles.modalImage} style={{backgroundImage: `url(${HISTORY_STORIES.find(s => s.title === todayHistory.title)?.image || '/images/history-1.png'})`, backgroundSize: 'cover', backgroundPosition: 'center'}}/>
             <div className={styles.modalBody}>
               <div className={styles.modalMeta}>
                 <span className={styles.modalTag} style={{background:tagStyle.bg,color:tagStyle.color}}>{todayHistory.tag}</span>
