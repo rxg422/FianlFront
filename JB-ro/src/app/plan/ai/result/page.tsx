@@ -20,6 +20,8 @@ interface Planner {
   title: string;
   description: string;
   days: DayPlan[];
+  regions: string[];
+  themas: string[];
 }
 
 interface DayPlan {
@@ -261,6 +263,24 @@ export default function AiDetailPage({
           <div className={styles.badgeAi}>AI 추천 코스</div>
           <h1 className={styles.courseTitle}>{plan.title}</h1>
           <p className={styles.courseDesc}>{plan.description}</p>
+          {/* 지역 정보 */}
+          <ul className={styles.regionList}>
+            {plan.regions.map((region, index) => (
+              <li key={index} className={styles.regionTag}>
+                <MapPin size={14} />
+                {region}
+              </li>
+            ))}
+          </ul>
+          {/* 테마 정보 */}
+          <ul className={styles.regionList}>
+            {plan.themas.map((thema, index) => (
+              <li key={index} className={styles.regionTag}>
+                <Sparkles size={14} />
+                {thema}
+              </li>
+            ))}
+          </ul>
         </header>
 
         <div className={styles.mainContent}>
