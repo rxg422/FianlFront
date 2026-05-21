@@ -233,10 +233,17 @@ const Home = () => {
   useEffect(()=>{ startEventTimer(); return()=>{ if(timerRef.current) clearInterval(timerRef.current); }; },[startEventTimer]);
   const goToEvent=(idx:number)=>{ setEventIdx(idx); startEventTimer(); };
 
-  const moveRegion=(region:string)=>{
-    setActiveRegion(region);
-    setTimeout(()=>{ router.push(`/travel?region=${encodeURIComponent(region)}`); },180);
-  };
+  const REGION_CODE_MAP: Record<string, number> = {
+  전주: 110, 군산: 130, 익산: 140, 정읍: 180, 남원: 190,
+  김제: 210, 고창: 790, 부안: 800, 완주: 710, 무주: 730,
+  임실: 750, 진안: 720, 장수: 740, 순창: 770,
+};
+
+const moveRegion=(region:string)=>{
+  setActiveRegion(region);
+  const code = REGION_CODE_MAP[region];
+  setTimeout(()=>{ router.push(code ? `/travel?region=${code}` : '/travel'); },180);
+};
 
   useEffect(()=>{
     document.body.style.overflow = historyModalOpen?'hidden':'';

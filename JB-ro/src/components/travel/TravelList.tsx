@@ -84,9 +84,13 @@ export default function TravelList() {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [userId, setUserId] = useState<number | null>(null);
 
+  // JWT 파싱 → userId 세팅
   useEffect(() => {
     const token = localStorage.getItem("accessToken");
-    if (!token) return;
+    if (!token) {
+      setUserId(0); // 비로그인 확정
+      return;
+    }
     try {
       const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
       const payload = JSON.parse(
@@ -95,7 +99,7 @@ export default function TravelList() {
         )
       );
       setUserId(payload.memberId);
-    } catch { setUserId(null); }
+    } catch { setUserId(0); }
   }, []);
 
   const selectedCategoryLabel = useMemo(() => {
@@ -135,7 +139,7 @@ export default function TravelList() {
     if (selectedRegion) params.set("regionCd", selectedRegion);
     params.set("page", String(currentPage));
     params.set("limit", String(ITEMS_PER_PAGE));
-    if (userId !== null) params.set("userId", String(userId));
+    if (userId !== null && userId !== 0) params.set("userId", String(userId));
 
     try {
       const response = await api.get(`/api/tourList?${params}`);
@@ -149,7 +153,9 @@ export default function TravelList() {
     }
   };
 
+  // userId 확정된 후에만 fetch
   useEffect(() => {
+    if (userId === null) return;
     fetchTravelList();
   }, [selectedCategoryId, selectedSort, selectedRegion, currentPage, userId]);
 
@@ -158,7 +164,7 @@ export default function TravelList() {
   };
 
   const toggleLike = async (contentId: number) => {
-    if (userId === null) {
+    if (!userId) {
       setIsLoginModalOpen(true);
       return;
     }
