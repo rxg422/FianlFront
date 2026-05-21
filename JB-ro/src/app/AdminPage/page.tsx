@@ -27,7 +27,6 @@ export default function AdminPage() {
       );
 
       if (payload.role !== 'ADMIN') {
-        // ADMIN이 아니면 홈으로 리다이렉트
         router.push('/');
       } else {
         setIsAdmin(true);
@@ -49,7 +48,7 @@ export default function AdminPage() {
   }
 
   if (!isAdmin) {
-    return null; // 리다이렉트 진행 중
+    return null;
   }
 
   return <AdminPageContent />;
