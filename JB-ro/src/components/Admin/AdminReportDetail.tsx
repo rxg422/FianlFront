@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import styles from '@/app/AdminPage/AdminPage.module.css';
 
+const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace('/api', '') ?? 'http://localhost:8081';
+
 interface ReportDetail {
   reportId: number;
   reviewId: number;
@@ -78,26 +80,25 @@ export default function AdminReportDetail({ reportId, onBack }: AdminReportDetai
     <div className={styles.contentSection}>
       <h2>댓글 신고 상세</h2>
 
-      {/* 신고 기본 정보 */}
-      <div style={{ background: '#fff', border: '1px solid #e8e4d9', borderRadius: '8px', padding: '24px', marginBottom: '16px' }}>
-        <h3 className={styles.contentSection}>신고 기본 정보</h3>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <div className={styles.sectionBox}>
+        <h3>신고 기본 정보</h3>
+        <table className={styles.detailTable}>
           <tbody>
             <tr>
-              <td style={{ padding: '10px 0', color: '#666', width: '120px', fontSize: '14px' }}>신고자</td>
-              <td style={{ padding: '10px 0', fontSize: '14px' }}>{report.reporterNickname}</td>
+              <td className={styles.detailLabel}>신고자</td>
+              <td className={styles.detailValue}>{report.reporterNickname}</td>
             </tr>
             <tr>
-              <td style={{ padding: '10px 0', color: '#666', fontSize: '14px' }}>신고 대상</td>
-              <td style={{ padding: '10px 0', fontSize: '14px' }}>{report.targetNickname}</td>
+              <td className={styles.detailLabel}>신고 대상</td>
+              <td className={styles.detailValue}>{report.targetNickname}</td>
             </tr>
             <tr>
-              <td style={{ padding: '10px 0', color: '#666', fontSize: '14px' }}>신고일</td>
-              <td style={{ padding: '10px 0', fontSize: '14px' }}>{new Date(report.createdAt).toLocaleString('ko-KR')}</td>
+              <td className={styles.detailLabel}>신고일</td>
+              <td className={styles.detailValue}>{new Date(report.createdAt).toLocaleString('ko-KR')}</td>
             </tr>
             <tr>
-              <td style={{ padding: '10px 0', color: '#666', fontSize: '14px' }}>처리 상태</td>
-              <td style={{ padding: '10px 0' }}>
+              <td className={styles.detailLabel}>처리 상태</td>
+              <td className={styles.detailValue}>
                 <span className={`${styles.status} ${getStatusClass(report.status)}`}>
                   {getStatusLabel(report.status)}
                 </span>
@@ -105,64 +106,44 @@ export default function AdminReportDetail({ reportId, onBack }: AdminReportDetai
             </tr>
             {report.handledAt && (
               <tr>
-                <td style={{ padding: '10px 0', color: '#666', fontSize: '14px' }}>처리일</td>
-                <td style={{ padding: '10px 0', fontSize: '14px' }}>{new Date(report.handledAt).toLocaleString('ko-KR')}</td>
+                <td className={styles.detailLabel}>처리일</td>
+                <td className={styles.detailValue}>{new Date(report.handledAt).toLocaleString('ko-KR')}</td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
 
-      {/* 신고 상세 정보 */}
-      <div style={{ background: '#fff', border: '1px solid #e8e4d9', borderRadius: '8px', padding: '24px', marginBottom: '16px' }}>
-        <h3 style={{ fontSize: '15px', fontWeight: 600, marginBottom: '16px' }}>신고 상세 정보</h3>
-        <div style={{ marginBottom: '16px' }}>
-          <div style={{ fontSize: '13px', color: '#666', marginBottom: '6px', fontWeight: 500 }}>신고유형</div>
-          <div style={{ padding: '10px 14px', background: '#f9f9f9', borderRadius: '6px', fontSize: '14px' }}>
-            {report.reportType}
-          </div>
+      <div className={styles.sectionBox}>
+        <h3>신고 상세 정보</h3>
+        <div className={styles.detailFieldGroup}>
+          <div className={styles.detailFieldLabel}>신고유형</div>
+          <div className={styles.detailFieldValue}>{report.reportType}</div>
         </div>
-        <div>
-          <div style={{ fontSize: '13px', color: '#666', marginBottom: '6px', fontWeight: 500 }}>신고내용</div>
-          <div style={{ padding: '10px 14px', background: '#f9f9f9', borderRadius: '6px', fontSize: '14px', minHeight: '60px' }}>
-            {report.reason}
-          </div>
+        <div className={styles.detailFieldGroup}>
+          <div className={styles.detailFieldLabel}>신고내용</div>
+          <div className={styles.detailFieldValue}>{report.reason}</div>
         </div>
       </div>
 
-      {/* 신고된 댓글 */}
-      <div style={{ background: '#fff', border: '1px solid #e8e4d9', borderRadius: '8px', padding: '24px', marginBottom: '24px' }}>
-        <h3 style={{ fontSize: '15px', fontWeight: 600, marginBottom: '16px' }}>신고된 댓글 내용</h3>
-        <div style={{ padding: '14px', background: '#fffbf0', border: '1px solid #f7dc7b', borderRadius: '6px', fontSize: '14px', minHeight: '80px' }}>
-          {report.reviewContent}
-        </div>
+      <div className={styles.sectionBox}>
+        <h3>신고된 댓글 내용</h3>
+        <div className={styles.reviewContentBox}>{report.reviewContent}</div>
         {report.reviewImage && (
-          <img src={report.reviewImage} alt="댓글 이미지" style={{ marginTop: '12px', maxWidth: '300px', borderRadius: '6px' }} />
+          <img
+            src={`${API_URL}${report.reviewImage}`}
+            alt="댓글 이미지"
+            className={styles.reviewThumb}
+          />
         )}
       </div>
 
-      {/* 액션 버튼 */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-        <button
-          onClick={onBack}
-          style={{ padding: '10px 20px', border: '1px solid #ccc', borderRadius: '6px', background: '#fff', cursor: 'pointer', fontSize: '14px' }}
-        >
-          목록
-        </button>
+      <div className={styles.actionRow}>
+        <button className={styles.btnDefault} onClick={onBack}>목록</button>
         {report.status === 'PENDING' && (
           <>
-            <button
-              onClick={handleReject}
-              style={{ padding: '10px 20px', border: '1px solid #dc2626', borderRadius: '6px', background: '#fee2e2', color: '#dc2626', cursor: 'pointer', fontSize: '14px', fontWeight: 500 }}
-            >
-              기각
-            </button>
-            <button
-              onClick={handleAccept}
-              style={{ padding: '10px 20px', border: 'none', borderRadius: '6px', background: 'var(--color-primary-green)', color: '#fff', cursor: 'pointer', fontSize: '14px', fontWeight: 500 }}
-            >
-              승인 (댓글 숨김)
-            </button>
+            <button className={styles.btnDanger} onClick={handleReject}>기각</button>
+            <button className={styles.btnPrimary} onClick={handleAccept}>승인 (댓글 숨김)</button>
           </>
         )}
       </div>

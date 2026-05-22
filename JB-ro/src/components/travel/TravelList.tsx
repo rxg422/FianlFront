@@ -44,6 +44,8 @@ interface TravelListResponse {
   limit: number;
 }
 
+const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace('/api', '') ?? 'http://localhost:8081';
+
 const categories = [
   { label: "전체", categoryId: null, icon: Grid2X2 },
   { label: "관광지", categoryId: 1, icon: Landmark },
@@ -84,11 +86,10 @@ export default function TravelList() {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [userId, setUserId] = useState<number | null>(null);
 
-  // JWT 파싱 → userId 세팅
   useEffect(() => {
     const token = localStorage.getItem("accessToken");
     if (!token) {
-      setUserId(0); // 비로그인 확정
+      setUserId(0);
       return;
     }
     try {
@@ -153,7 +154,6 @@ export default function TravelList() {
     }
   };
 
-  // userId 확정된 후에만 fetch
   useEffect(() => {
     if (userId === null) return;
     fetchTravelList();
@@ -207,6 +207,18 @@ export default function TravelList() {
     if (category === "숙소") return styles.hotel;
     if (category === "음식점") return styles.food;
     return styles.festival;
+  };
+
+  const getImageSrc = (item: TravelItem) => {
+    if (item.firstImage && item.firstImage.trim() !== "") {
+      return item.firstImage.startsWith('/uploads')
+        ? `${API_URL}${item.firstImage}`
+        : item.firstImage;
+    }
+    if (item.categoryName === "관광지") return "/travel/no-image-attraction.png";
+    if (item.categoryName === "음식점") return "/travel/no-image-food.png";
+    if (item.categoryName === "축제") return "/travel/no-image-festival.png";
+    return "/travel/no-image-hotel.png";
   };
 
   const totalPage = Math.ceil(totalCount / ITEMS_PER_PAGE);
@@ -343,17 +355,7 @@ export default function TravelList() {
                 >
                   <div className={styles.imageWrap}>
                     <img
-                      src={
-                        item.firstImage && item.firstImage.trim() !== ""
-                          ? item.firstImage
-                          : item.categoryName === "관광지"
-                          ? "/travel/no-image-attraction.png"
-                          : item.categoryName === "음식점"
-                          ? "/travel/no-image-food.png"
-                          : item.categoryName === "축제"
-                          ? "/travel/no-image-festival.png"
-                          : "/travel/no-image-hotel.png"
-                      }
+                      src={getImageSrc(item)}
                       alt={item.title}
                     />
                     <button

@@ -1015,3 +1015,26 @@
   top: auto !important;
   z-index: 1;
 }
+.editImageWrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.editImageUploadBtn {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #f3f3f3;
+  color: #333;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.editImageUploadBtn:hover {
+  background: #e8e8e8;
+}

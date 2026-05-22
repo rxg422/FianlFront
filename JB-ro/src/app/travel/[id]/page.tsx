@@ -162,7 +162,7 @@ interface TourDetail {
   reviewCount: number;
   favorited: boolean;
 }
-
+const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace('/api', '') ?? 'http://localhost:8081';
 const CATEGORY_NAMES: Record<number, string> = {
   1: "관광지",
   2: "음식점",
@@ -223,6 +223,7 @@ export default function TravelDetailPage() {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [editingReviewId, setEditingReviewId] = useState<number | null>(null);
   const [editingContent, setEditingContent] = useState("");
+  const [editPreviewImage, setEditPreviewImage] = useState<string | null>(null);
 
   const [reportOpen, setReportOpen] = useState(false);
   const [reportTargetId, setReportTargetId] = useState<number | null>(null);
@@ -233,6 +234,7 @@ export default function TravelDetailPage() {
   const mapRef = useRef<HTMLElement | null>(null);
   const reviewRef = useRef<HTMLElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const editFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const reviewPageSize = 7;
   const totalReviewPages = Math.max(1, Math.ceil(totalReviews / reviewPageSize));
@@ -255,17 +257,17 @@ export default function TravelDetailPage() {
   }, []);
 
   useEffect(() => {
-  setUserInfo(getUserFromToken());
-  const handleUpdate = () => setUserInfo(getUserFromToken());
-  window.addEventListener("storage", handleUpdate);
-  window.addEventListener("focus", handleUpdate);
-  window.addEventListener("tokenUpdated", handleUpdate);
-  return () => {
-    window.removeEventListener("storage", handleUpdate);
-    window.removeEventListener("focus", handleUpdate);
-    window.removeEventListener("tokenUpdated", handleUpdate);
-  };
-}, []);
+    setUserInfo(getUserFromToken());
+    const handleUpdate = () => setUserInfo(getUserFromToken());
+    window.addEventListener("storage", handleUpdate);
+    window.addEventListener("focus", handleUpdate);
+    window.addEventListener("tokenUpdated", handleUpdate);
+    return () => {
+      window.removeEventListener("storage", handleUpdate);
+      window.removeEventListener("focus", handleUpdate);
+      window.removeEventListener("tokenUpdated", handleUpdate);
+    };
+  }, []);
 
   useEffect(() => {
     if (!contentId) return;
@@ -279,15 +281,24 @@ export default function TravelDetailPage() {
       setLiked(data.detail.favorited);
       setDetailInfo(data.detailInfo);
       setNearbyPlaces(data.nearbyPlaces);
-      const imgUrls = data.images.map((img: any) => img.originImgUrl);
-      if (data.detail.firstImage) imgUrls.unshift(data.detail.firstImage);
-      const fallback =
-        data.detail.categoryId === 1 ? "/travel/no-image-attraction.png"
-        : data.detail.categoryId === 2 ? "/travel/no-image-food.png"
-        : data.detail.categoryId === 3 ? "/travel/no-image-festival.png"
-        : data.detail.categoryId === 4 ? "/travel/no-image-hotel.png"
-        : "/travel/no-image-attraction.png";
-      setImages(imgUrls.length > 0 ? imgUrls : [fallback]);
+      const imgUrls = data.images.map((img: any) => 
+  img.originImgUrl?.startsWith('/uploads') 
+    ? `${API_URL}${img.originImgUrl}` 
+    : img.originImgUrl
+);
+if (data.detail.firstImage) {
+  const firstImg = data.detail.firstImage?.startsWith('/uploads')
+    ? `${API_URL}${data.detail.firstImage}`
+    : data.detail.firstImage;
+  imgUrls.unshift(firstImg);
+}
+const fallback =
+  data.detail.categoryId === 1 ? "/travel/no-image-attraction.png"
+  : data.detail.categoryId === 2 ? "/travel/no-image-food.png"
+  : data.detail.categoryId === 3 ? "/travel/no-image-festival.png"
+  : data.detail.categoryId === 4 ? "/travel/no-image-hotel.png"
+  : "/travel/no-image-attraction.png";
+setImages(imgUrls.length > 0 ? imgUrls : [fallback]);
     };
     fetchDetail();
   }, [contentId, userInfo?.memberId]);
@@ -392,14 +403,21 @@ export default function TravelDetailPage() {
 
   const handleReviewUpdate = async (reviewId: number) => {
     if (!editingContent.trim()) { alert("리뷰 내용을 입력해주세요."); return; }
+    const formData = new FormData();
+    formData.append("content", editingContent);
+    if (editFileInputRef.current?.files?.[0]) {
+      formData.append("image", editFileInputRef.current.files[0]);
+    }
     const res = await fetch(`/api/tourDetail/reviews/${reviewId}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json", ...getAuthHeader() },
-      body: JSON.stringify({ content: editingContent }),
+      headers: getAuthHeader(),
+      body: formData,
     });
     if (res.ok) {
       setEditingReviewId(null);
       setEditingContent("");
+      setEditPreviewImage(null);
+      if (editFileInputRef.current) editFileInputRef.current.value = "";
       fetchReviews(reviewPage);
     }
   };
@@ -614,46 +632,35 @@ export default function TravelDetailPage() {
             </div>
 
             <aside className={styles.detailInfo}>
-  <div className={styles.tags}>
-    <span>#{CATEGORY_NAMES[detail.categoryId] ?? "기타"}</span>
-  </div>
-  <h1>{detail.title}</h1>
-  <div className={styles.infoList}>
-    <p>📍 {detail.addr1} {detail.addr2}</p>
-    {detail.tel && <p>☎ {detail.tel}</p>}
-  </div>
-  {detail.homepage && (
-  <a
-    href={extractUrl(detail.homepage)}
-    target="_blank"
-    rel="noopener noreferrer"
-    className={styles.homepageLink}
-  >
-    홈페이지 바로가기
-  </a>
-)}
-
-<div className={styles.wishBtnWrap}>
-  <button
-    type="button"
-    className={`${styles.wishBtn} ${liked ? styles.wishActive : ""}`}
-    onClick={handleToggleFavorite}
-  >
-    {liked ? (
-      <>
-        <span className={styles.wishHeart}>❤</span>
-        <span className={styles.wishDivider}>|</span>
-        <span className={styles.wishNum}>
-          {detail.favoriteCount + 1}
-        </span>
-      </>
-    ) : (
-      <span>♡ 찜하기</span>
-    )}
-  </button>
-</div>
-</aside>
-
+              <div className={styles.tags}>
+                <span>#{CATEGORY_NAMES[detail.categoryId] ?? "기타"}</span>
+              </div>
+              <h1>{detail.title}</h1>
+              <div className={styles.infoList}>
+                <p>📍 {detail.addr1} {detail.addr2}</p>
+                {detail.tel && <p>☎ {detail.tel}</p>}
+              </div>
+              {detail.homepage && (
+                <a href={extractUrl(detail.homepage)} target="_blank" rel="noopener noreferrer" className={styles.homepageLink}>
+                  홈페이지 바로가기
+                </a>
+              )}
+              <div className={styles.wishBtnWrap}>
+                <button type="button"
+                  className={`${styles.wishBtn} ${liked ? styles.wishActive : ""}`}
+                  onClick={handleToggleFavorite}>
+                  {liked ? (
+                    <>
+                      <span className={styles.wishHeart}>❤</span>
+                      <span className={styles.wishDivider} />
+                      <span className={styles.wishNum}>{detail.favoriteCount}</span>
+                    </>
+                  ) : (
+                    <span>♡ 찜하기</span>
+                  )}
+                </button>
+              </div>
+            </aside>
           </section>
         </section>
 
@@ -729,7 +736,7 @@ export default function TravelDetailPage() {
           {!isIframe && (
             <div className={styles.reviewForm}>
               <textarea maxLength={500}
-                placeholder={userInfo ? "리뷰를 남겨주세요." : "로그인 후 리뷰를 작성할 수 있습니다."}
+                placeholder={userInfo ? "리뷰를 작성해주세요. 등록하신 사진은 여행지 소개 이미지로 활용될 수 있습니다." : "로그인 후 리뷰를 작성할 수 있습니다."}
                 value={reviewText}
                 disabled={!userInfo}
                 onChange={(e) => setReviewText(e.target.value)}
@@ -772,23 +779,48 @@ export default function TravelDetailPage() {
                     <span>{review.createdAt}</span>
                   </div>
                   <div className={styles.reviewBody}>
-                    {review.reviewImage && (
-  <img
-    src={`http://localhost:8081${review.reviewImage}`}
-    alt="리뷰 이미지"
-  />
-)}
                     {editingReviewId === review.reviewId ? (
                       <div className={styles.editForm}>
                         <textarea maxLength={500} value={editingContent}
                           onChange={(e) => setEditingContent(e.target.value)} />
+                        <div className={styles.editImageWrap}>
+  {(editPreviewImage || review.reviewImage) && (
+    <div className={styles.previewImage}>
+      <img
+        src={editPreviewImage || `${API_URL}${review.reviewImage}`}
+        alt="리뷰 이미지"
+      />
+      <button type="button" onClick={() => {
+        setEditPreviewImage(null);
+        if (editFileInputRef.current) editFileInputRef.current.value = "";
+      }}>✕</button>
+    </div>
+  )}
+  <label className={styles.editImageUploadBtn}>
+    사진 등록
+    <input ref={editFileInputRef} type="file" accept="image/*" hidden
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        if (file) setEditPreviewImage(URL.createObjectURL(file));
+      }} />
+  </label>
+</div>
                         <div className={styles.editActions}>
                           <button type="button" onClick={() => handleReviewUpdate(review.reviewId)}>수정완료</button>
-                          <button type="button" onClick={() => setEditingReviewId(null)}>취소하기</button>
+                          <button type="button" onClick={() => {
+                            setEditingReviewId(null);
+                            setEditPreviewImage(null);
+                            if (editFileInputRef.current) editFileInputRef.current.value = "";
+                          }}>취소하기</button>
                         </div>
                       </div>
                     ) : (
-                      <p>{(review as any).CONTENT || review.content}</p>
+                      <>
+                        {review.reviewImage && (
+                          <img src={`${API_URL}${review.reviewImage}`} alt="리뷰 이미지" />
+                        )}
+                        <p>{(review as any).CONTENT || review.content}</p>
+                      </>
                     )}
                   </div>
                   <div className={styles.reviewFooter}>
@@ -797,6 +829,7 @@ export default function TravelDetailPage() {
                         <button type="button" onClick={() => {
                           setEditingReviewId(review.reviewId);
                           setEditingContent((review as any).CONTENT || review.content);
+                          setEditPreviewImage(null);
                         }}>수정</button>
                         <button type="button" onClick={() => handleReviewDelete(review.reviewId)}>삭제</button>
                       </>
