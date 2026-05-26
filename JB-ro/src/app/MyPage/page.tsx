@@ -324,7 +324,7 @@ type Report = {
   contentId?: number;
   target: string;
   reason: string;
-  status: '접수' | '처리중' | '처리완료';
+  status: '접수' | '승인완료' | '기각';  // ← 관리자에서 처리중 처리하기 어려워 수정했습니다. 
   category: '리뷰' | '댓글';
   createdAt: string;
 };
@@ -952,9 +952,8 @@ const normalizeReview = (item: ReviewApiItem): Review => ({
 });
 
 const normalizeReportStatus = (status?: string | null): Report['status'] => {
-  if (status === '처리완료' || status === '완료' || status === 'DONE') return '처리완료';
-  if (status === '처리중' || status === '진행중' || status === 'PROCESSING') return '처리중';
-
+  if (status === 'ACCEPTED') return '승인완료';
+  if (status === 'REJECTED') return '기각';
   return '접수';
 };
 
@@ -1291,7 +1290,7 @@ function ProfileCard({ profile, profileImageUrl }: ProfileCardProps) {
 }
 
 function Dashboard({ onMoveMenu, favorites, favoritesLoading, reviews, reviewsLoading, reports, reportsLoading, planners, plannersLoading }: DashboardProps) {
-  const pendingReportCount = reports.filter((report) => report.status !== '처리완료').length;
+  const pendingReportCount = reports.filter((report) => report.status !== '접수').length;
 
   return (
     <div className={styles.stack}>
@@ -3016,7 +3015,7 @@ function FAQ() {
 
 function Reports({ reports, reportsLoading, reportsError }: ReportsProps) {
   const [statusFilter, setStatusFilter] = useState<ReportStatusFilter>('전체');
-  const statusFilters: ReportStatusFilter[] = ['전체', '접수', '처리중', '처리완료'];
+  const statusFilters: ReportStatusFilter[] = ['전체', '접수', '승인완료', '기각'];
   const filteredReports = reports.filter((report) => statusFilter === '전체' || report.status === statusFilter);
 
   return (

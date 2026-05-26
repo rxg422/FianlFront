@@ -72,7 +72,7 @@ const ITEMS_PER_PAGE = 25;
 export default function TravelList() {
   const router = useRouter();
   const searchParams = useSearchParams();
-
+  const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace('/api', '') ?? 'http://localhost:8081';
   const selectedCategoryId = searchParams.get("categoryId");
   const selectedRegion = searchParams.get("region") || "";
   const selectedSort = (searchParams.get("sort") as SortType) || "popular";
@@ -83,6 +83,7 @@ export default function TravelList() {
   const [totalCount, setTotalCount] = useState(0);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [userId, setUserId] = useState<number | null>(null);
+
 
   // JWT 파싱 → userId 세팅
   useEffect(() => {
@@ -343,17 +344,19 @@ export default function TravelList() {
                 >
                   <div className={styles.imageWrap}>
                     <img
-                      src={
-                        item.firstImage && item.firstImage.trim() !== ""
-                          ? item.firstImage
-                          : item.categoryName === "관광지"
-                          ? "/travel/no-image-attraction.png"
-                          : item.categoryName === "음식점"
-                          ? "/travel/no-image-food.png"
-                          : item.categoryName === "축제"
-                          ? "/travel/no-image-festival.png"
-                          : "/travel/no-image-hotel.png"
-                      }
+                     src={
+  item.firstImage && item.firstImage.trim() !== ""
+    ? item.firstImage.startsWith('/uploads')
+      ? `${API_URL}${item.firstImage}`
+      : item.firstImage
+    : item.categoryName === "관광지"
+    ? "/travel/no-image-attraction.png"
+    : item.categoryName === "음식점"
+    ? "/travel/no-image-food.png"
+    : item.categoryName === "축제"
+    ? "/travel/no-image-festival.png"
+    : "/travel/no-image-hotel.png"
+}
                       alt={item.title}
                     />
                     <button
