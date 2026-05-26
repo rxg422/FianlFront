@@ -20,6 +20,7 @@ interface AdminPlacesProps {
 
 export default function AdminPlaces({ onDetail }: AdminPlacesProps) {
   const [places, setPlaces] = useState<PlaceListItem[]>([]);
+  const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace('/api', '') ?? 'http://localhost:8081';
   const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState('');
   const [noImageOnly, setNoImageOnly] = useState(false);
@@ -115,14 +116,16 @@ export default function AdminPlaces({ onDetail }: AdminPlacesProps) {
                   </td>
                   <td>
                     {place.firstImage ? (
-                      <img
-                        src={place.firstImage}
-                        alt={place.title}
-                        className={styles.placeThumb}
-                      />
-                    ) : (
-                      <span className={`${styles.status} ${styles['반려됨']}`}>없음</span>
-                    )}
+  <img
+    src={place.firstImage.startsWith('/uploads') 
+      ? `${API_URL}${place.firstImage}` 
+      : place.firstImage}
+    alt={place.title}
+    className={styles.placeThumb}
+  />
+) : (
+  <span className={`${styles.status} ${styles['반려됨']}`}>없음</span>
+)}
                   </td>
                   <td>{place.imageCount}장</td>
                   <td>
