@@ -181,7 +181,7 @@ const Home = () => {
         const res = await fetch('/api/historyAI');
         if (!res.ok) throw new Error();
         const data = await res.json();
-        
+
         // 3. 받아온 데이터를 상태에 저장하고 로컬스토리지에 캐싱
         setTodayHistory(data);
         localStorage.setItem('jb_today_history', JSON.stringify(data));
