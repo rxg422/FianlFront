@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import styles from './HistoryAI.module.css';
 import { Send, Bot } from 'lucide-react';
 import api from '@/utils/api'; // getGeminiResponse는 삭제합니다.
@@ -21,6 +22,9 @@ const createMessageId = () => {
 };
 
 const History = () => {
+  const router = useRouter();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [loadingAuth, setLoadingAuth] = useState(true);
   const [messages, setMessages] = useState<Message[]>([
     { id: createMessageId(), sender: 'bot', text: '안녕하세요! 전북 역사 AI 챗봇입니다. 원하시는 시대나 인물, 지역에 대해 무엇이든 물어보세요.' },
   ]);
@@ -28,6 +32,19 @@ const History = () => {
   const [isLoading, setIsLoading] = useState(false);
   const messageAreaRef = useRef<HTMLDivElement>(null);
   const hasLoadedHistoryRef = useRef(false);
+
+  // ⭐ 비로그인 상태에서 URL 접근 차단
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken');
+
+    if (!token) {
+      router.push('/');
+      return;
+    }
+
+    setIsAuthorized(true);
+    setLoadingAuth(false);
+  }, [router]);
 
   const suggestions = [
     '후백제를 세운 견훤은 어떤 사람이야?',
@@ -111,6 +128,18 @@ const History = () => {
       setIsLoading(false);
     }
   };
+
+  if (loadingAuth) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <p>로딩 중...</p>
+      </div>
+    );
+  }
+
+  if (!isAuthorized) {
+    return null;
+  }
 
   return (
     <div className={styles.chatPage}>
