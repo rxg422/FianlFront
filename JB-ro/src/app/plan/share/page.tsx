@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { CalendarDays, MapPin, UserRound } from 'lucide-react';
 import Link from 'next/link'; // 1. Link 컴포넌트 추가
 import styles from './SharePlan.module.css';
@@ -16,10 +17,28 @@ interface SharedPlan {
 }
 
 export default function SharePlanPage() {
+  const router = useRouter();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [loadingAuth, setLoadingAuth] = useState(true);
   const [plans, setPlans] = useState<SharedPlan[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // ⭐ 비로그인 상태에서 URL 접근 차단
   useEffect(() => {
+    const token = localStorage.getItem('accessToken');
+
+    if (!token) {
+      router.push('/');
+      return;
+    }
+
+    setIsAuthorized(true);
+    setLoadingAuth(false);
+  }, [router]);
+
+  useEffect(() => {
+    if (!isAuthorized) return;
+
     fetch('http://localhost:8081/api/plans/share')
       .then((res) => {
         if (!res.ok) throw new Error('Network response was not ok');
@@ -35,6 +54,18 @@ export default function SharePlanPage() {
         setLoading(false);
       });
   }, []);
+
+  if (loadingAuth) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <p>로딩 중...</p>
+      </div>
+    );
+  }
+
+  if (!isAuthorized) {
+    return null;
+  }
 
   if (loading) return <div className={styles.container}>로딩 중...</div>;
 

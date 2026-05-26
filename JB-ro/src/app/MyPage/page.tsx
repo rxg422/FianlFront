@@ -1,6 +1,7 @@
 'use client';
 
 import axiosInstance from '@/utils/axiosInstance';
+import { useRouter } from 'next/navigation';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Script from 'next/script';
 import {
@@ -1016,6 +1017,9 @@ type ProfileEditProps = {
 };
 
 export default function MyPage() {
+  const router = useRouter();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [loadingAuth, setLoadingAuth] = useState(true);
   const [activeMenu, setActiveMenu] = useState<MenuId>('dashboard');
   const [profile, setProfile] = useState<MyPageProfile | null>(null);
   const [profileImage, setProfileImage] = useState<ProfileImage | null>(null);
@@ -1031,6 +1035,19 @@ export default function MyPage() {
   const [planners, setPlanners] = useState<Planner[]>([]);
   const [plannersLoading, setPlannersLoading] = useState(false);
   const [plannersError, setPlannersError] = useState('');
+
+  // ⭐ 비로그인 상태에서 URL 접근 차단
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken');
+
+    if (!token) {
+      router.push('/');
+      return;
+    }
+
+    setIsAuthorized(true);
+    setLoadingAuth(false);
+  }, [router]);
 
   const applyProfile = useCallback((nextProfile: MyPageProfile) => {
     setProfile((prevProfile) => ({
@@ -1160,6 +1177,18 @@ export default function MyPage() {
     () => menuItems.find((item) => item.id === activeMenu)?.label ?? '마이페이지',
     [activeMenu],
   );
+
+  if (loadingAuth) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <p>로딩 중...</p>
+      </div>
+    );
+  }
+
+  if (!isAuthorized) {
+    return null;
+  }
 
   return (
     <main className={styles.page}>
