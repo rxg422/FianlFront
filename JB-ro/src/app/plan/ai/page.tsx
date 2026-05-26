@@ -179,34 +179,6 @@ export default function AiPlanPage() {
         </button>
       </section>
 
-      {/* 하단 섹션 - 생성된 결과가 아니라 가이드용 예시 코스들 */}
-      <section className={styles.resultSection}>
-        <div className={styles.resHeader}>
-          <h2><Sparkles size={20} color="#1b5e3a" /> 추천 테마 코스</h2>
-          <p>전북의 인기 테마별 추천 여행지입니다.</p>
-        </div>
-        <div className={styles.courseGrid}>
-          {DEFAULT_COURSES.map(c => (
-            <div key={c.id} className={styles.card} onClick={() => router.push(`/plan/ai/${c.id}`)} style={{ cursor: 'pointer' }}>
-              <div className={styles.imgWrap}>
-                <img src={c.img} alt={c.title} />
-                <div className={styles.bAi}>추천</div>
-                <div className={styles.bDay}>{c.duration}</div>
-              </div>
-              <div className={styles.cardInfo}>
-                <h3 className={styles.cardT}>{c.title}</h3>
-                <div className={styles.cardLoc}><MapPin size={12} /> {c.location}</div>
-                <div className={styles.tagRow}>
-                  {c.tags.map((t, idx) => <span key={idx} className={`${styles.tag} ${styles[t.c]}`}>{t.text}</span>)}
-                </div>
-                <p className={styles.cardD}>{c.desc}</p>
-              </div>
-              <div className={styles.cardFoot}>코스 자세히 보기 <ChevronRight size={14} /></div>
-            </div>
-          ))}
-        </div>
-      </section>
-
       <footer className={styles.footer}>
         <Info size={14} />
         <p>AI 추천 코스는 실시간으로 생성되며, 실제 운영 정보와 다를 수 있습니다.</p>
