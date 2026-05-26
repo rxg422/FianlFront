@@ -1173,3 +1173,20 @@
   margin: 0 12px 12px;
   width: calc(100% - 24px);
 }
+.statCard.visitor {
+  background: linear-gradient(135deg, #e0f0ff, rgba(59, 130, 246, 0.05));
+  border-color: #bfdbfe;
+}
+
+.statCard.visitor .statValue {
+  color: #2563eb;
+}
+
+.statCard.signup {
+  background: linear-gradient(135deg, #f0fdf4, rgba(16, 185, 129, 0.05));
+  border-color: #a7f3d0;
+}
+
+.statCard.signup .statValue {
+  color: #059669;
+}
