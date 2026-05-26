@@ -12,6 +12,8 @@ interface Message {
   text: string;
 }
 
+
+
 // React key 중복 방지를 위한 고유 ID 생성 함수
 const createMessageId = () => {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -73,7 +75,13 @@ const History = () => {
 
     const loadHistory = async () => {
       try {
-        const response = await api.get('/api/chat/history');
+        const user = await api.get('/api/auth/me');
+        const userNo = user.data.memberId;
+
+        const response = await api.get('/api/chat/history', {params: {userNo: userNo}}) ?? "";
+
+        console.log(response);
+
         if (response.data && response.data.length > 0) {
           const historyMsgs: Message[] = [];
           response.data.forEach((item: any, index: number) => {
@@ -102,9 +110,12 @@ const History = () => {
     setIsLoading(true);
 
     try {
+      const user = await api.get('/api/auth/me');
+      const userNo = user.data.memberId;
       // 2. [수정 포인트] 프론트 직접 호출 대신 백엔드 Grok 에이전트 호출
       // 백엔드 컨트롤러에 새로 만들 'chat/save' 엔드포인트를 호출합니다.
       const response = await api.post('/api/chat/save', { 
+        userId: userNo,
         question: text 
       });
 
