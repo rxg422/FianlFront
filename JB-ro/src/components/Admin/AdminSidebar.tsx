@@ -19,7 +19,7 @@ interface MenuItem {
 
 const MENU_ITEMS: MenuItem[] = [
   { id: 'home', label: 'HOME', icon: Home },
-  { id: 'recent', label: '최근 관리', icon: Eye },
+  { id: 'recent', label: '여행지 이미지 관리', icon: Eye },
   { id: 'comments', label: '댓글 관리', icon: MessageSquare },
   { id: 'reports', label: '신고 관리', icon: AlertCircle },
   { id: 'course', label: '추천 코스 관리', icon: Bookmark },
