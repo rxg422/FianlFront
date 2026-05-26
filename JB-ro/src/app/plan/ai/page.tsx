@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Calendar, MapPin, Sparkles, Plus, ChevronRight, Info, X, ChevronDown
@@ -31,11 +31,26 @@ const DEFAULT_COURSES = [
 
 export default function AiPlanPage() {
   const router = useRouter();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [loadingAuth, setLoadingAuth] = useState(true);
   const [selectedDuration, setSelectedDuration] = useState('2박 3일');
   const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
   const [showRegionModal, setShowRegionModal] = useState(false);
   const [selectedStyles, setSelectedStyles] = useState<string[]>(['history']);
   const [isLoading, setIsLoading] = useState(false); // 로딩 상태 추가
+
+  // ⭐ 비로그인 상태에서 URL 접근 차단
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken');
+
+    if (!token) {
+      router.push('/');
+      return;
+    }
+
+    setIsAuthorized(true);
+    setLoadingAuth(false);
+  }, [router]);
 
   const toggleRegion = (region: string) => {
     setSelectedRegions(prev => prev.includes(region) ? prev.filter(r => r !== region) : [...prev, region]);
@@ -85,6 +100,18 @@ export default function AiPlanPage() {
       setIsLoading(false);
     }
   };
+
+  if (loadingAuth) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <p>로딩 중...</p>
+      </div>
+    );
+  }
+
+  if (!isAuthorized) {
+    return null;
+  }
 
   return (
     <div className={styles.container}>
