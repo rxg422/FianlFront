@@ -1,4 +1,4 @@
-/* src/app/plan/detail/[id]/AiDetail.module.css */
+/* src/app/plan/detail/[id]/Detail.module.css */
 
 .container {
   max-width: 1000px;
@@ -31,21 +31,74 @@
   margin-bottom: 10px;
 }
 
-.courseTitle { font-size: 2rem; margin-bottom: 10px; }
-.courseDesc { color: #666; margin-bottom: 15px; }
+.courseTitle {
+  font-size: 2rem;
+  margin-bottom: 10px;
+}
+
+.courseDesc {
+  color: #666;
+  margin-bottom: 15px;
+}
+
+.metaBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 22px 0 12px;
+}
+
+.metaBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #b8e1cd;
+  background: #eefaf4;
+  color: #0f6840;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.authorName {
+  display: flex;
+  align-items: center;
+  color: #333;
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+}
 
 .mainContent {
   display: flex;
   gap: 20px;
 }
 
-.itinerarySection { flex: 1; }
+.itinerarySection {
+  flex: 1;
+}
 
-.dayGroup { margin-bottom: 30px; }
-.dayHeader { margin-bottom: 15px; border-bottom: 2px solid #333; padding-bottom: 5px; }
-.dayLabel { font-weight: bold; font-size: 1.2rem; }
+.dayGroup {
+  margin-bottom: 30px;
+}
 
-.placeItem { margin-bottom: 15px; }
+.dayHeader {
+  margin-bottom: 15px;
+  border-bottom: 2px solid #333;
+  padding-bottom: 5px;
+}
+
+.dayLabel {
+  font-weight: bold;
+  font-size: 1.2rem;
+}
+
+.placeItem {
+  margin-bottom: 15px;
+}
+
 .placeCard {
   display: flex;
   background: white;
@@ -53,11 +106,28 @@
   overflow: hidden;
   box-shadow: 0 2px 5px rgba(0,0,0,0.05);
 }
-.placeCard img { width: 150px; height: 100px; object-fit: cover; }
-.placeInfo { padding: 15px; flex: 1; }
-.placeInfo h4 { margin: 0 0 5px; display: flex; justify-content: space-between; }
 
-.sidebar { width: 350px; }
+.placeCard img {
+  width: 150px;
+  height: 100px;
+  object-fit: cover;
+}
+
+.placeInfo {
+  padding: 15px;
+  flex: 1;
+}
+
+.placeInfo h4 {
+  margin: 0 0 5px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.sidebar {
+  width: 350px;
+}
+
 .sideCard {
   background: white;
   padding: 20px;
@@ -65,4 +135,45 @@
   margin-bottom: 20px;
   box-shadow: 0 2px 5px rgba(0,0,0,0.05);
 }
-.sideTitle { margin-bottom: 15px; font-size: 1.1rem; }
+
+.sideTitle {
+  margin-bottom: 15px;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 900px) {
+  .mainContent {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 14px;
+  }
+
+  .headerCard {
+    padding: 22px;
+  }
+
+  .courseTitle {
+    font-size: 1.55rem;
+  }
+
+  .placeCard {
+    flex-direction: column;
+  }
+
+  .placeCard img {
+    width: 100%;
+    height: 160px;
+  }
+
+  .placeInfo h4 {
+    gap: 8px;
+  }
+}
