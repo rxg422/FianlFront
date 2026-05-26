@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import styles from './Home.module.css';
 import api from '@/utils/api';
+import { useSearchParams } from 'next/navigation';
+
 
 interface TagColor { bg: string; color: string; }
 interface HistoryStory {
@@ -139,7 +141,20 @@ const AiParticles=({season,particles}:{season:Season;particles:Particle[]})=>{
 
 // ══════════════════════════════════════════════════════════════
 const Home = () => {
-  const router  = useRouter();
+  const router = useRouter(); // ✅ 먼저 선언
+  const searchParams = useSearchParams();
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loginError = searchParams.get('loginError');
+    if (loginError === 'blocked') {
+      setToast('정지된 계정입니다. 로그인이 제한되었습니다.');
+      
+      const timer = setTimeout(() => setToast(null), 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [searchParams, router]);
+  
   const season  = getSeason();
   const dayIdx  = getDayIndex();
 
@@ -201,12 +216,12 @@ const Home = () => {
     setAiParticles(makeParticles(season==='winter'?22:season==='summer'?10:16));
   },[season]);
 
-  useEffect(()=>{
-    fetch('/maps/jeonbuk.json')
-      .then(r=>{ if(!r.ok) throw new Error(''); return r.json(); })
-      .then(d=>setMapRegions(convertGeoJsonToSvgRegions(d)))
-      .catch(e=>console.error(e));
-  },[]);
+useEffect(()=>{
+  fetch('/maps/jeonbuk.json')
+    .then(r=>{ if(!r.ok) throw new Error(''); return r.json(); })
+    .then(d=>setMapRegions(convertGeoJsonToSvgRegions(d)))
+    .catch(e=>console.error(e));
+},[]);
 
   // 인기 여행지 API fetch — 실제 엔드포인트로 교체
     useEffect(()=>{
@@ -542,6 +557,24 @@ const moveRegion=(region:string)=>{
           </div>
         </div>
       )}
+      {toast && (
+  <div style={{
+    position: 'fixed',
+    bottom: '32px',
+    left: '50%',
+    transform: 'translateX(-50%)',
+    background: '#dc2626',
+    color: 'white',
+    padding: '14px 28px',
+    borderRadius: '8px',
+    fontWeight: '600',
+    fontSize: '15px',
+    zIndex: 9999,
+    boxShadow: '0 4px 16px rgba(0,0,0,0.2)',
+  }}>
+    {toast}
+  </div>
+)}
     </>
   );
 };

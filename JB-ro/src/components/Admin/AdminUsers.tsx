@@ -1,129 +1,171 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 import styles from '@/app/AdminPage/AdminPage.module.css';
 
-interface User {
-  id: number;
-  nickname: string;
+interface UserItem {
+  no: number;
   email: string;
-  role: 'ADMIN' | 'USER' | 'GUEST';
-  joinDate: string;
+  nickname: string;
+  role: string;
+  status: string;
+  createdAt: string;
 }
 
-interface AdminUsersProps {
-  users?: User[];
-}
+export default function AdminUsers() {
+  const [users, setUsers] = useState<UserItem[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [keyword, setKeyword] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const SIZE = 10;
 
-export default function AdminUsers({ users = [] }: AdminUsersProps) {
-  const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
-
-  const handleSelectUser = (userId: number) => {
-    setSelectedUsers((prev) =>
-      prev.includes(userId)
-        ? prev.filter((id) => id !== userId)
-        : [...prev, userId]
-    );
+  const fetchUsers = (kw: string, st: string, pg: number) => {
+    const token = localStorage.getItem('accessToken');
+    setLoading(true);
+    axios.get('/api/admin/users', {
+      headers: { Authorization: `Bearer ${token}` },
+      params: { keyword: kw, status: st, page: pg, size: SIZE }
+    })
+      .then(res => {
+        setUsers(res.data.users);
+        setTotalCount(res.data.totalCount);
+      })
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false));
   };
 
-  const handleSelectAll = () => {
-    if (selectedUsers.length === users.length) {
-      setSelectedUsers([]);
-    } else {
-      setSelectedUsers(users.map((u) => u.id));
-    }
+  useEffect(() => {
+    fetchUsers(keyword, statusFilter, page);
+  }, [keyword, statusFilter, page]);
+
+  const handleSearch = () => {
+    setKeyword(searchInput);
+    setPage(1);
   };
 
-  const mockUsers: User[] = [
-    {
-      id: 1,
-      nickname: '여행자1',
-      email: 'user1@example.com',
-      role: 'USER',
-      joinDate: '2026-04-15',
-    },
-    {
-      id: 2,
-      nickname: '관광객2',
-      email: 'user2@example.com',
-      role: 'USER',
-      joinDate: '2026-04-20',
-    },
-    {
-      id: 3,
-      nickname: '탐험가3',
-      email: 'user3@example.com',
-      role: 'USER',
-      joinDate: '2026-05-01',
-    },
-  ];
+  const handleReset = () => {
+    setSearchInput('');
+    setKeyword('');
+    setStatusFilter('ALL');
+    setPage(1);
+  };
 
-  const displayUsers = users.length > 0 ? users : mockUsers;
+  const handleStatusChange = (no: number, newStatus: string) => {
+    const token = localStorage.getItem('accessToken');
+    axios.patch(`/api/admin/users/${no}/status`, null, {
+      headers: { Authorization: `Bearer ${token}` },
+      params: { status: newStatus }
+    })
+      .then(() => fetchUsers(keyword, statusFilter, page))
+      .catch(err => console.error(err));
+  };
+
+  const totalPages = Math.ceil(totalCount / SIZE);
+
+  if (loading) return <div className={styles.emptyState}>로딩 중...</div>;
 
   return (
     <div className={styles.contentSection}>
-      <h2>사용자 관리</h2>
+      <h2>회원 관리</h2>
+
+      <div className={styles.filterBar}>
+        <div className={styles.filterGroup}>
+          <span className={styles.filterLabel}>상태</span>
+          <select
+            className={styles.filterSelect}
+            value={statusFilter}
+            onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
+          >
+            <option value="ALL">전체</option>
+            <option value="Y">활성</option>
+            <option value="B">정지</option>
+            <option value="N">탈퇴</option>
+          </select>
+        </div>
+        <input
+          className={styles.filterInput}
+          placeholder="닉네임 또는 이메일 검색"
+          value={searchInput}
+          onChange={e => setSearchInput(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && handleSearch()}
+          style={{ width: '240px' }}
+        />
+        <button className={styles.btnSearch} onClick={handleSearch}>검색</button>
+        <button className={styles.btnReset} onClick={handleReset}>초기화</button>
+      </div>
+
+      <div className={styles.totalCount}>
+        전체 <span>{totalCount}</span>명
+      </div>
 
       <table className={styles.table}>
         <thead>
           <tr>
-            <th>
-              <input
-                type="checkbox"
-                checked={selectedUsers.length === displayUsers.length && displayUsers.length > 0}
-                onChange={handleSelectAll}
-              />
-            </th>
+            <th>번호</th>
             <th>닉네임</th>
             <th>이메일</th>
             <th>권한</th>
             <th>가입일</th>
-            <th>작업</th>
+            <th>상태</th>
           </tr>
         </thead>
         <tbody>
-          {displayUsers.map((user) => (
-            <tr key={user.id}>
-              <td>
-                <input
-                  type="checkbox"
-                  checked={selectedUsers.includes(user.id)}
-                  onChange={() => handleSelectUser(user.id)}
-                />
-              </td>
+          {users.map((user) => (
+            <tr key={user.no}>
+              <td>{user.no}</td>
               <td>{user.nickname}</td>
               <td>{user.email}</td>
+              <td>{user.role}</td>
+              <td>{user.createdAt}</td>
               <td>
-                <select
-                  value={user.role}
-                  onChange={(e) => {
-                    // TODO: API 호출로 사용자 권한 변경
-                    console.log(`사용자 ${user.id}의 권한을 ${e.target.value}로 변경`);
-                  }}
-                  style={{
-                    padding: '4px 8px',
-                    borderRadius: '4px',
-                    border: `1px solid ${user.role === 'ADMIN' ? '#dc2626' : '#e8e4d9'}`,
-                    backgroundColor: user.role === 'ADMIN' ? '#fee2e2' : 'white',
-                  }}
-                >
-                  <option value="GUEST">GUEST</option>
-                  <option value="USER">USER</option>
-                  <option value="ADMIN">ADMIN</option>
-                </select>
-              </td>
-              <td>{user.joinDate}</td>
-              <td>
-                <button className={styles.actionBtn}>삭제</button>
+                {user.status === 'N' ? (
+                  <span className={`${styles.status} ${styles['반려됨']}`}>탈퇴</span>
+                ) : (
+                  <select
+                    value={user.status}
+                    onChange={e => handleStatusChange(user.no, e.target.value)}
+                    style={{
+                      padding: '4px 8px',
+                      borderRadius: '4px',
+                      border: `1px solid ${user.status === 'B' ? '#dc2626' : '#e8e4d9'}`,
+                      backgroundColor: user.status === 'B' ? '#fee2e2' : '#eaf2ee',
+                      color: user.status === 'B' ? '#dc2626' : '#2b5c45',
+                      fontSize: '12px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <option value="Y">활성</option>
+                    <option value="B">정지</option>
+                  </select>
+                )}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
 
-      {displayUsers.length === 0 && (
-        <div className={styles.emptyState}>
-          <p>사용자가 없습니다.</p>
+      {users.length === 0 && (
+        <div className={styles.emptyState}>회원이 없습니다.</div>
+      )}
+
+      {totalPages > 1 && (
+        <div className={styles.pagination}>
+          <button onClick={() => setPage(p => p - 1)} disabled={page === 1}>이전</button>
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+            <button
+              key={p}
+              onClick={() => setPage(p)}
+              className={p === page ? styles.currentPage : ''}
+            >
+              {p}
+            </button>
+          ))}
+          <button onClick={() => setPage(p => p + 1)} disabled={page === totalPages}>다음</button>
         </div>
       )}
     </div>

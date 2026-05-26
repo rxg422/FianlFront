@@ -11,6 +11,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko">
+      <head>
+        <meta httpEquiv="Cache-Control" content="no-store" />
+      </head>
       <body>
         <Header />
         <main>{children}</main>

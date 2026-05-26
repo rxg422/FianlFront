@@ -7,6 +7,8 @@ import styles from '@/app/AdminPage/AdminPage.module.css';
 interface DashboardStats {
   pendingReports: number;
   totalCourses: number;
+  todaySignups: number;
+  todayVisitors: number;
 }
 
 interface RecentReport {
@@ -19,7 +21,12 @@ interface RecentReport {
 }
 
 export default function AdminDashboard() {
-  const [stats, setStats] = useState<DashboardStats>({ pendingReports: 0, totalCourses: 0 });
+  const [stats, setStats] = useState<DashboardStats>({
+    pendingReports: 0,
+    totalCourses: 0,
+    todaySignups: 0,
+    todayVisitors: 0,
+  });
   const [recentReports, setRecentReports] = useState<RecentReport[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -32,6 +39,8 @@ export default function AdminDashboard() {
         setStats({
           pendingReports: res.data.pendingReports,
           totalCourses: res.data.totalCourses,
+          todaySignups: res.data.todaySignups,
+          todayVisitors: res.data.todayVisitors,
         });
         setRecentReports(res.data.recentReports);
       })
@@ -60,16 +69,25 @@ export default function AdminDashboard() {
       <h2>대시보드</h2>
 
       <div className={styles.statsGrid}>
-        <div className={`${styles.statCard} ${styles.warning}`}>
-          <div className={styles.statLabel}>미처리 신고</div>
-          <div className={styles.statValue}>{stats.pendingReports}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>전체 코스 수</div>
-          <div className={styles.statValue}>{stats.totalCourses}</div>
-        </div>
-      </div>
+  <div className={`${styles.statCard} ${styles.warning}`}>
+    <div className={styles.statLabel}>미처리 신고</div>
+    <div className={styles.statValue}>{stats.pendingReports}</div>
+  </div>
+  <div className={styles.statCard}>
+    <div className={styles.statLabel}>전체 코스 수</div>
+    <div className={styles.statValue}>{stats.totalCourses}</div>
+  </div>
+  <div className={`${styles.statCard} ${styles.visitor}`}>
+    <div className={styles.statLabel}>오늘 방문자 수</div>
+    <div className={styles.statValue}>{stats.todayVisitors}</div>
+  </div>
+  <div className={`${styles.statCard} ${styles.signup}`}>
+    <div className={styles.statLabel}>오늘 회원가입</div>
+    <div className={styles.statValue}>{stats.todaySignups}</div>
+  </div>
+</div>
 
+      {/* 최근 신고 테이블 - 기존과 동일 */}
       <div className={styles.recentSection}>
         <h3>최근 신고</h3>
         <table className={styles.table}>

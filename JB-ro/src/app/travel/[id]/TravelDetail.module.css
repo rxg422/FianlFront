@@ -1038,3 +1038,40 @@
 .editImageUploadBtn:hover {
   background: #e8e8e8;
 }
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+
+  margin-bottom: 26px;
+}
+
+.titleRow h1 {
+  margin-bottom: 0;
+}
+
+.favoriteCount {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+
+  transform: translateY(-0px);
+
+  flex-shrink: 0;
+}
+
+.favoriteHeart {
+  color: #e79aa7;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+.favoriteNumber {
+  color: #5a5252;
+
+  font-size: 19px;
+  font-weight: 600;
+
+  line-height: 1;
+}

@@ -7,6 +7,7 @@ const nextConfig = {
   experimental: {
     scrollRestoration: false,
   },
+  generateEtags: false,  
   async rewrites() {
     return [
       {
