@@ -23,7 +23,7 @@ const MENU_ITEMS: MenuItem[] = [
   { id: 'comments', label: '댓글 관리', icon: MessageSquare },
   { id: 'reports', label: '신고 관리', icon: AlertCircle },
   { id: 'course', label: '추천 코스 관리', icon: Bookmark },
-  { id: 'ratings', label: '코스 평점', icon: Star },
+  { id: 'ratings', label: '회원관리', icon: Star },
 ];
 
 interface AdminSidebarProps {

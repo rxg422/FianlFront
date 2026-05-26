@@ -360,13 +360,28 @@ setImages(imgUrls.length > 0 ? imgUrls : [fallback]);
   };
 
   const handleToggleFavorite = async () => {
-    if (!requireLogin()) return;
-    const res = await fetch(`/api/tourDetail/${contentId}/favorite`, {
-      method: "POST",
-      headers: getAuthHeader(),
+  if (!requireLogin()) return;
+
+  const res = await fetch(`/api/tourDetail/${contentId}/favorite`, {
+    method: "POST",
+    headers: getAuthHeader(),
+  });
+
+  if (!res.ok || !detail) return;
+
+  setLiked((prev) => {
+    const nextLiked = !prev;
+
+    setDetail({
+      ...detail,
+      favoriteCount: nextLiked
+        ? detail.favoriteCount + 1
+        : Math.max(detail.favoriteCount - 1, 0),
     });
-    if (res.ok) setLiked((prev) => !prev);
-  };
+
+    return nextLiked;
+  });
+};
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -635,7 +650,16 @@ setImages(imgUrls.length > 0 ? imgUrls : [fallback]);
               <div className={styles.tags}>
                 <span>#{CATEGORY_NAMES[detail.categoryId] ?? "기타"}</span>
               </div>
-              <h1>{detail.title}</h1>
+              <div className={styles.titleRow}>
+  <h1>{detail.title}</h1>
+
+  <div className={styles.favoriteCount}>
+    <span className={styles.favoriteHeart}>♡</span>
+    <span className={styles.favoriteNumber}>
+      {detail.favoriteCount}
+    </span>
+  </div>
+</div>
               <div className={styles.infoList}>
                 <p>📍 {detail.addr1} {detail.addr2}</p>
                 {detail.tel && <p>☎ {detail.tel}</p>}
