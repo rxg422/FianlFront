@@ -70,6 +70,7 @@ const Header = () => {
       const tokenUserInfo = decodeTokenUserInfo(token) ?? {
         nickname: '회원',
         profileImg: null,
+        role: 'USER',
       };
 
       setUserInfo(tokenUserInfo);
