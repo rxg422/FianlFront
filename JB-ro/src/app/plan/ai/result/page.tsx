@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import React, { useEffect, useRef, useState, use } from 'react';
 import Script from 'next/script';
 import {
@@ -8,10 +9,11 @@ import {
   Bed,
   Heart,
   CheckCircle,
-  Sparkles,
+  Sparkles
 } from 'lucide-react';
 import styles from './AiDetail.module.css';
 import api from '@/utils/api';
+
 
 /* =========================
  * 타입 정의
@@ -108,6 +110,8 @@ export default function AiDetailPage({
   const [plan, setPlan] = useState<Planner | null>(null);
 
   const mapRef = useRef<HTMLDivElement>(null);
+
+  const router = useRouter();
 
   /* =========================
    * 플랜 데이터 로드
@@ -249,6 +253,12 @@ export default function AiDetailPage({
     api.post('api/ai/insertAIPlan', plan);
   }
 
+  const placeDetail = (contentId: Number) => {
+    router.push(`/travel/${contentId}`);
+
+    // console.log('/api/tourDetail/' + contentId);
+  }
+
   return (
     <>
       {/* 카카오맵 SDK */}
@@ -308,20 +318,11 @@ export default function AiDetailPage({
                         {place.category}
                       </div>
 
-                      <div className={styles.placeCard}>
-                        <img
-                          src={getImageUrl(place.firstImage2)}
-                          alt={place.title}
-                        />
+                      <div className={styles.placeCard} onClick={() => placeDetail(place.contentId)}>
+                        <img src={getImageUrl(place.firstImage2)} alt={place.title} />
 
                         <div className={styles.placeInfo}>
-                          <h4>
-                            {place.title}
-                            <Heart
-                              size={16}
-                              className={styles.heartIcon}
-                            />
-                          </h4>
+                          <h4>{place.title}</h4>
                           <p>{place.reason}</p>
                         </div>
                       </div>
