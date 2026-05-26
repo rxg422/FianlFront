@@ -91,3 +91,9 @@
   color: white;
   transform: translateY(-1px);
 }
+
+.placeLink {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
