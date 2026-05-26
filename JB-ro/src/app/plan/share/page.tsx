@@ -53,7 +53,7 @@ export default function SharePlanPage() {
         setPlans([]);
         setLoading(false);
       });
-  }, []);
+  }, [isAuthorized]);
 
   if (loadingAuth) {
     return (
@@ -73,7 +73,6 @@ export default function SharePlanPage() {
     <div className={styles.container}>
       <header className={styles.headerSection}>
         <div>
-           <p className={styles.kicker}>TRAVEL PLANNER</p>
            <h1 className={styles.headerTitle}>공유 플래너</h1>
            <p className={styles.headerDesc}>다른 여행자들이 만든 전북 여행 일정을 둘러보세요.</p>
         </div>
