@@ -142,14 +142,7 @@ export default function AdminPageContent() {
         );
 
       case 'ratings':
-        return (
-          <div className={styles.contentSection}>
-            <h2>개발 중</h2>
-            <div className={styles.emptyState}>
-              <p>이 메뉴는 개발 중입니다.</p>
-            </div>
-          </div>
-        );
+  return <AdminUsers />;
 
       default:
         return <AdminDashboard />;

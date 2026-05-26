@@ -64,8 +64,12 @@ function OAuth2CallbackContent() {
 
     // 직접 네비게이션 흐름: URL 파라미터에서 토큰 처리
     if (error) {
-      router.replace('/?loginError=' + encodeURIComponent(error));
-    } else if (accessToken) {
+  if (error === 'blocked') {
+    router.replace('/?loginError=blocked');
+  } else {
+    router.replace('/?loginError=' + encodeURIComponent(error));
+  }
+} else if (accessToken) {
       handleToken(accessToken, refreshToken ?? undefined);
     }
     // accessToken도 error도 없으면 팝업 흐름 → postMessage 대기, 즉시 리다이렉트 안 함
