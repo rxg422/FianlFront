@@ -123,6 +123,15 @@ const Header = () => {
     }
   };
 
+  const handleProtectedClick = (e: React.MouseEvent) => {
+    const token = localStorage.getItem('accessToken');
+
+    if (!token) {
+      e.preventDefault();
+      setIsLoginGuideOpen(true);
+    }
+  };
+
   const openLoginFromGuide = () => {
     setIsLoginGuideOpen(false);
     setIsModalOpen(true);
@@ -148,15 +157,15 @@ const Header = () => {
               <li className={styles.dropdown}>
                 <span className={styles.dropbtn}>플랜</span>
                 <ul className={styles.dropdownContent}>
-                  <li><Link href="/plan/ai">AI 플래너</Link></li>
-                  <li><Link href="/plan/share">공유 플래너</Link></li>
+                  <li><Link href="/plan/ai" onClick={handleProtectedClick}>AI 플래너</Link></li>
+                  <li><Link href="/plan/share" onClick={handleProtectedClick}>공유 플래너</Link></li>
                 </ul>
               </li>
 
               <li className={styles.dropdown}>
                 <span className={styles.dropbtn}>역사</span>
                 <ul className={styles.dropdownContent}>
-                  <li><Link href="/historyAI">챗봇</Link></li>
+                  <li><Link href="/historyAI" onClick={handleProtectedClick}>챗봇</Link></li>
                   <li><Link href="/course">코스 추천</Link></li>
                 </ul>
               </li>
@@ -201,7 +210,7 @@ const Header = () => {
         <div className={styles.guideOverlay} onClick={() => setIsLoginGuideOpen(false)}>
           <section className={styles.guideModal} onClick={(event) => event.stopPropagation()}>
             <strong>로그인이 필요한 메뉴입니다.</strong>
-            <p>마이페이지에서는 회원정보, 관심 목록, 여행 플래너를 관리할 수 있습니다. 로그인 후 이용하시겠습니까?</p>
+            <p>해당 기능은 로그인 후 이용하실 수 있습니다. 로그인 후 이용하시겠습니까?</p>
             <div className={styles.guideActions}>
               <button type="button" className={styles.guideCancelBtn} onClick={() => setIsLoginGuideOpen(false)}>
                 취소
