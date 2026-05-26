@@ -476,7 +476,7 @@ const moveRegion=(region:string)=>{
           </div>
 
           {/* 역사 사이드바 — AI 데이터 연동 ─────────────────── */}
-          <aside className={styles.historyCard}>
+          <aside className={`${styles.historyCard} ${styles.historyCardFloating}`}>
             {isAiLoading ? (
               <div style={{padding: '40px', textAlign: 'center', color: '#999'}}>
                 역사를 발굴하는 중...
@@ -489,12 +489,22 @@ const moveRegion=(region:string)=>{
                 </div>
                 <div className={styles.historyCardImage} style={{backgroundImage: `url(${HISTORY_STORIES.find(s => s.title === todayHistory.title)?.image || '/images/history-1.png'})`, backgroundSize: 'cover', backgroundPosition: 'center'}}/>
                 <div className={styles.historyCardBody}>
-                  <span className={styles.historyCardTag} style={{background:tagStyle.bg,color:tagStyle.color}}>{todayHistory.tag}</span>
+                  <span
+                    className={styles.historyCardTag}
+                    style={{background:tagStyle.bg,color:tagStyle.color}}
+                  >
+                    {todayHistory.tag}
+                  </span>
                   <h4 className={styles.historyCardTitle}>{todayHistory.title}</h4>
                   <p className={styles.historyCardDesc}>{todayHistory.desc}</p>
                 </div>
                 <div className={styles.historyCardFooter}>
-                  <button className={styles.historyDetailBtn} onClick={()=>setHistoryModalOpen(true)}>자세히 보기</button>
+                  <button
+                    className={styles.historyDetailBtn}
+                    onClick={()=>setHistoryModalOpen(true)}
+                  >
+                    자세히 보기
+                  </button>
                 </div>
               </>
             ) : (

@@ -1,0 +1,68 @@
+/* src/app/plan/detail/[id]/AiDetail.module.css */
+
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.loading {
+  text-align: center;
+  padding: 100px;
+  font-size: 1.2rem;
+}
+
+.headerCard {
+  background: white;
+  padding: 30px;
+  border-radius: 15px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.badgeAi {
+  display: inline-block;
+  background: #e7f5ff;
+  color: #228be6;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.courseTitle { font-size: 2rem; margin-bottom: 10px; }
+.courseDesc { color: #666; margin-bottom: 15px; }
+
+.mainContent {
+  display: flex;
+  gap: 20px;
+}
+
+.itinerarySection { flex: 1; }
+
+.dayGroup { margin-bottom: 30px; }
+.dayHeader { margin-bottom: 15px; border-bottom: 2px solid #333; padding-bottom: 5px; }
+.dayLabel { font-weight: bold; font-size: 1.2rem; }
+
+.placeItem { margin-bottom: 15px; }
+.placeCard {
+  display: flex;
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+.placeCard img { width: 150px; height: 100px; object-fit: cover; }
+.placeInfo { padding: 15px; flex: 1; }
+.placeInfo h4 { margin: 0 0 5px; display: flex; justify-content: space-between; }
+
+.sidebar { width: 350px; }
+.sideCard {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+.sideTitle { margin-bottom: 15px; font-size: 1.1rem; }
