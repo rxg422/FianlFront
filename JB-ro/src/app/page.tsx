@@ -8,6 +8,7 @@ import styles from './Home.module.css';
 import api from '@/utils/api';
 import { useSearchParams } from 'next/navigation';
 
+
 interface TagColor { bg: string; color: string; }
 interface HistoryStory {
   id: number; title: string; desc: string; fullDesc: string;
@@ -148,7 +149,7 @@ const Home = () => {
     const loginError = searchParams.get('loginError');
     if (loginError === 'blocked') {
       setToast('정지된 계정입니다. 로그인이 제한되었습니다.');
-      router.replace('/');
+      
       const timer = setTimeout(() => setToast(null), 4000);
       return () => clearTimeout(timer);
     }
@@ -215,12 +216,12 @@ const Home = () => {
     setAiParticles(makeParticles(season==='winter'?22:season==='summer'?10:16));
   },[season]);
 
-  useEffect(()=>{
-    fetch('/maps/jeonbuk.json')
-      .then(r=>{ if(!r.ok) throw new Error(''); return r.json(); })
-      .then(d=>setMapRegions(convertGeoJsonToSvgRegions(d)))
-      .catch(e=>console.error(e));
-  },[]);
+useEffect(()=>{
+  fetch('/maps/jeonbuk.json')
+    .then(r=>{ if(!r.ok) throw new Error(''); return r.json(); })
+    .then(d=>setMapRegions(convertGeoJsonToSvgRegions(d)))
+    .catch(e=>console.error(e));
+},[]);
 
   // 인기 여행지 API fetch — 실제 엔드포인트로 교체
     useEffect(()=>{
