@@ -7,6 +7,7 @@ import Link from 'next/link';
 import styles from './Home.module.css';
 import api from '@/utils/api';
 import { useSearchParams } from 'next/navigation';
+import LoginModal from '@/components/LoginModal/LoginModal';
 
 
 interface TagColor { bg: string; color: string; }
@@ -30,6 +31,16 @@ interface SvgRegion { id: string; name: string; d: string; labelX: number; label
 interface Particle  { id: number; left: number; delay: number; duration: number; size: number; extra: number; }
 type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
+interface SharedPlan {
+  id: number;
+  title: string;
+  summary: string;
+  region: string;
+  duration: string;
+  author: string;
+  image: string;
+}
+
 const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace('/api', '') ?? 'http://localhost:8081';
 
 const getSeason = (): Season => {
@@ -43,6 +54,7 @@ const getDayIndex = (): number => {
   const now = new Date();
   return Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);
 };
+
 
 // ── 계절별 추천 키워드 (AI 연결 없이 고정) ───────────────────
 const SEASON_KEYWORDS: Record<Season, string[]> = {
@@ -99,6 +111,24 @@ const getDaily3Courses = (dayIdx: number): Course[] => {
   const group = HISTORY_COURSES.slice(groupIdx * 3, groupIdx * 3 + 3);
   return group;
 };
+const REGION_WATERCOLOR: Record<string, { img: string; bg: string; tc: string; rc: string; rb: string }> = {
+  전주:  { img: '/images/hanok.png',    bg: '#f0e8d8', tc: '#3d2808', rc: '#9b7c4a', rb: '#c4a070' },
+  익산:  { img: '/images/hanok.png',    bg: '#f0e8d8', tc: '#3d2808', rc: '#9b7c4a', rb: '#c4a070' },
+  군산:  { img: '/images/hanok.png',    bg: '#f0e8d8', tc: '#3d2808', rc: '#9b7c4a', rb: '#c4a070' },
+  완주:  { img: '/images/hanok.png',    bg: '#f0e8d8', tc: '#3d2808', rc: '#9b7c4a', rb: '#c4a070' },
+  무주:  { img: '/images/mountain.png', bg: '#deeee8', tc: '#062e20', rc: '#0f5040', rb: '#508878' },
+  진안:  { img: '/images/mountain.png', bg: '#deeee8', tc: '#062e20', rc: '#0f5040', rb: '#508878' },
+  장수:  { img: '/images/mountain.png', bg: '#deeee8', tc: '#062e20', rc: '#0f5040', rb: '#508878' },
+  남원:  { img: '/images/mountain.png', bg: '#deeee8', tc: '#062e20', rc: '#0f5040', rb: '#508878' },
+  임실:  { img: '/images/mountain.png', bg: '#deeee8', tc: '#062e20', rc: '#0f5040', rb: '#508878' },
+  고창:  { img: '/images/cherry.png',   bg: '#f5e8ee', tc: '#300a18', rc: '#7a2c3a', rb: '#c07080' },
+  부안:  { img: '/images/cherry.png',   bg: '#f5e8ee', tc: '#300a18', rc: '#7a2c3a', rb: '#c07080' },
+  정읍:  { img: '/images/cherry.png',   bg: '#f5e8ee', tc: '#300a18', rc: '#7a2c3a', rb: '#c07080' },
+  순창:  { img: '/images/tree.png',     bg: '#eaf2e0', tc: '#1a3010', rc: '#3a6b10', rb: '#7aaa55' },
+  김제:  { img: '/images/tree.png',     bg: '#eaf2e0', tc: '#1a3010', rc: '#3a6b10', rb: '#7aaa55' },
+};
+const DEFAULT_WATERCOLOR = { img: '/images/hanok.png', bg: '#f0e8d8', tc: '#3d2808', rc: '#9b7c4a', rb: '#c4a070' };
+
 
 
 const TAG_COLORS_HISTORY: Record<string, TagColor> = {
@@ -146,6 +176,7 @@ const Home = () => {
   const router = useRouter(); // ✅ 먼저 선언
   const searchParams = useSearchParams();
   const [toast, setToast] = useState<string | null>(null);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
 
   useEffect(() => {
     const loginError = searchParams.get('loginError');
@@ -266,6 +297,19 @@ useEffect(()=>{
   임실: 750, 진안: 720, 장수: 740, 순창: 770,
 };
 
+
+
+// state 추가 (기존 popularSites, localEvents 옆에)
+const [sharedPlans, setSharedPlans] = useState<SharedPlan[]>([]);
+const [planIdx,     setPlanIdx]     = useState(0);
+
+// useEffect 추가
+useEffect(() => {
+  api.get('/api/plans/share')
+    .then(res => setSharedPlans(Array.isArray(res.data) ? res.data : []))
+    .catch(() => {});
+}, []);
+
 const moveRegion=(region:string)=>{
   setActiveRegion(region);
   const code = REGION_CODE_MAP[region];
@@ -351,9 +395,19 @@ const moveRegion=(region:string)=>{
                 ))}
               </div>
             </div>
-            <button className={`${styles.aiStartBtn} ${styles[`aiStartBtn_${season}`]}`} onClick={() => router.push('/plan/ai')}>
-              AI 플래너 시작하기 →
-            </button>
+            <button
+  className={`${styles.aiStartBtn} ${styles[`aiStartBtn_${season}`]}`}
+  onClick={() => {
+    const token = localStorage.getItem('accessToken');
+    if (!token) {
+      setLoginModalOpen(true);
+    } else {
+      router.push('/plan/ai');
+    }
+  }}
+>
+  AI 플래너 시작하기 →
+</button>
           </div>
         </section>
 
@@ -442,6 +496,99 @@ const moveRegion=(region:string)=>{
                 ))}
               </div>
             </section>
+            {/* ══ 공유 플래너 Coverflow ════════════════════════════════ */}
+{sharedPlans.length > 0 && (
+  <section className={styles.section}>
+    <div className={styles.sectionHeader}>
+      <div>
+        <div className={styles.secEye}>큐레이션</div>
+        <h3 className={styles.sectionTitle}>지금 떠나기 좋은 <span className={styles.titleAccent}>플래너</span></h3>
+        <p className={styles.sectionSub}>여행자들이 공유한 전북 여행 일정</p>
+      </div>
+      
+<Link 
+  href="/plan/share" 
+  className={styles.moreLink}
+  onClick={(e) => {
+    const token = localStorage.getItem('accessToken');
+    if (!token) {
+      e.preventDefault();
+      setLoginModalOpen(true);
+    }
+  }}
+>전체보기 →</Link>
+    </div>
+
+    {/* Coverflow */}
+    <div className={styles.plannerCoverflow}>
+      <div className={styles.plannerStage}>
+        {[-2, -1, 0, 1, 2].map((offset) => {
+          const idx = ((planIdx + offset) % sharedPlans.length + sharedPlans.length) % sharedPlans.length;
+          const plan = sharedPlans[idx];
+          const wc = REGION_WATERCOLOR[plan.region] ?? DEFAULT_WATERCOLOR;
+          const isCenter = offset === 0;
+          return (
+            <Link
+              key={`planner-card-${offset}`} 
+              href={`/plan/detail/${plan.id}`}
+              className={`${styles.plannerCard} ${isCenter ? styles.plannerCardActive : ''}`}
+              style={{
+                '--offset': offset,
+                background: wc.bg,
+                zIndex: 5 - Math.abs(offset),
+                transform: `translateX(${offset * 162}px) translateZ(${offset === 0 ? 0 : -85 - Math.abs(offset) * 115}px) rotateY(${offset * -15}deg) scale(${1 - Math.abs(offset) * 0.15})`,
+                opacity: 1 - Math.abs(offset) * 0.32,
+              } as React.CSSProperties}
+              onClick={(e) => { if (!isCenter) { e.preventDefault(); setPlanIdx(idx); } }}
+            >
+              <img
+                src={wc.img}
+                alt={plan.region}
+                className={styles.plannerCardImg}
+              />
+              <span className={styles.plannerCardRegion} style={{ color: wc.rc, borderColor: wc.rb }}>
+                {plan.region}
+              </span>
+              <span className={styles.plannerCardEng} style={{ color: wc.tc }}>
+                {plan.region}
+              </span>
+              <div className={styles.plannerCardBody}>
+                <div className={styles.plannerCardLine} style={{ background: wc.tc }} />
+                <div className={styles.plannerCardSub} style={{ color: wc.tc }}>전북 · 플래너</div>
+                <h4 className={styles.plannerCardTitle} style={{ color: wc.tc }}>{plan.title}</h4>
+                <p className={styles.plannerCardMeta} style={{ color: wc.tc }}>{plan.duration} · {plan.author}</p>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Nav */}
+      <div className={styles.plannerNav}>
+        <button
+          className={styles.plannerNavBtn}
+          onClick={() => setPlanIdx(i => (i - 1 + sharedPlans.length) % sharedPlans.length)}
+          aria-label="이전"
+        >‹</button>
+        <div className={styles.plannerDots}>
+          {sharedPlans.map((_, i) => (
+            <button
+              key={i}
+              className={`${styles.plannerDot} ${i === planIdx ? styles.plannerDotActive : ''}`}
+              onClick={() => setPlanIdx(i)}
+              aria-label={`${i + 1}번 플래너`}
+            />
+          ))}
+        </div>
+        <button
+          className={styles.plannerNavBtn}
+          onClick={() => setPlanIdx(i => (i + 1) % sharedPlans.length)}
+          aria-label="다음"
+        >›</button>
+      </div>
+    </div>
+  </section>
+)}
 
             {/* 행사 */}
             <section className={styles.section}>
@@ -567,6 +714,8 @@ const moveRegion=(region:string)=>{
           </div>
         </div>
       )}
+      
+<LoginModal isOpen={loginModalOpen} onClose={() => setLoginModalOpen(false)} />
       {toast && (
   <div style={{
     position: 'fixed',
