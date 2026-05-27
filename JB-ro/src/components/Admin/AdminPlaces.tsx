@@ -154,25 +154,28 @@ export default function AdminPlaces({ onDetail }: AdminPlacesProps) {
             <div className={styles.emptyState}>여행지가 없습니다.</div>
           )}
 
-          {totalPages > 1 && (
-            <div className={styles.pagination}>
-              <button onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>«</button>
-              <button onClick={() => setCurrentPage(p => Math.max(p - 1, 1))} disabled={currentPage === 1}>‹</button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-                <button
-                  key={page}
-                  className={currentPage === page ? styles.currentPage : ''}
-                  onClick={() => setCurrentPage(page)}
-                >
-                  {page}
-                </button>
-              ))}
-              <button onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))} disabled={currentPage === totalPages}>›</button>
-              <button onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages}>»</button>
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  );
+         {totalPages > 1 && (
+  <div className={styles.pagination}>
+    <button onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>«</button>
+    <button onClick={() => setCurrentPage(p => Math.max(p - 1, 1))} disabled={currentPage === 1}>‹</button>
+    {Array.from({ length: totalPages }, (_, i) => i + 1)
+  .filter(page => Math.abs(page - currentPage) <= 2)
+  .map(page => (
+    <button
+      key={page}
+      className={currentPage === page ? styles.currentPage : ''}
+      onClick={() => setCurrentPage(page)}
+    >
+      {page}
+    </button>
+  ))}
+     
+    <button onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))} disabled={currentPage === totalPages}>›</button>
+    <button onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages}>»</button>
+  </div>
+)}
+</>
+)}
+</div>
+);
 }

@@ -30,6 +30,8 @@ interface SvgRegion { id: string; name: string; d: string; labelX: number; label
 interface Particle  { id: number; left: number; delay: number; duration: number; size: number; extra: number; }
 type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
+const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace('/api', '') ?? 'http://localhost:8081';
+
 const getSeason = (): Season => {
   const m = new Date().getMonth() + 1;
   if (m >= 3 && m <= 5)  return 'spring';
@@ -419,9 +421,13 @@ const moveRegion=(region:string)=>{
                   <Link key={site.contentId} href={`/travel/${site.contentId}`} className={styles.popularCard}>
                     <div className={styles.popularCardImg}>
                       {site.firstImage
-                        ? <img src={site.firstImage} alt={site.title} className={styles.popularCardImgEl}/>
-                        : <div className={styles.popularCardImgPlaceholder}/>
-                      }
+  ? <img 
+      src={site.firstImage.startsWith('/uploads') ? `${API_URL}${site.firstImage}` : site.firstImage} 
+      alt={site.title} 
+      className={styles.popularCardImgEl}
+    />
+  : <div className={styles.popularCardImgPlaceholder}/>
+}
                       <span className={styles.popularBadge}>{site.addr1.split(' ')[1] || site.addr1}</span>
                     </div>
                     <div className={styles.popularCardBody}>
@@ -452,7 +458,11 @@ const moveRegion=(region:string)=>{
 {localEvents[eventIdx] && (
   <Link href={`/travel/${localEvents[eventIdx].contentId}`} className={styles.eventSlide}>
    {localEvents[eventIdx]?.firstImage
-  ? <img src={localEvents[eventIdx].firstImage} alt={localEvents[eventIdx].title} className={styles.eventSlideImg}/>
+  ? <img 
+      src={localEvents[eventIdx].firstImage.startsWith('/uploads') ? `${API_URL}${localEvents[eventIdx].firstImage}` : localEvents[eventIdx].firstImage} 
+      alt={localEvents[eventIdx].title} 
+      className={styles.eventSlideImg}
+    />
   : <div className={styles.eventSlideImg}/>
 }
     <div className={styles.eventSlideBody}>
