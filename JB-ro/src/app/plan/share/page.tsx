@@ -6,21 +6,52 @@ import { CalendarDays, MapPin, UserRound } from 'lucide-react';
 import Link from 'next/link'; // 1. Link 컴포넌트 추가
 import styles from './SharePlan.module.css';
 
-interface SharedPlan {
+// interface SharedPlan {
+//   id: number;
+//   title: string;
+//   summary: string;
+//   region: string;
+//   duration: string;
+//   author: string;
+//   image: string;
+// }
+
+/* =========================
+ * 타입 정의
+ * ========================= */
+interface Planner {
   id: number;
   title: string;
-  summary: string;
-  region: string;
-  duration: string;
-  author: string;
+  description: string;
+  nickName: string;
+  days: DayPlan[];
+  regions: string[];
+  themas: string[];
   image: string;
+  duration: number;
+}
+
+interface DayPlan {
+  day: number;
+  schedule: Place[];
+}
+
+interface Place {
+  order: number;
+  contentId: number;
+  title: string;
+  category: '관광지' | '음식점' | '숙소';
+  firstImage2: string;
+  reason: string;
+  mapX: number;
+  mapY: number;
 }
 
 export default function SharePlanPage() {
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [loadingAuth, setLoadingAuth] = useState(true);
-  const [plans, setPlans] = useState<SharedPlan[]>([]);
+  const [plans, setPlans] = useState<Planner[]>([]);
   const [loading, setLoading] = useState(true);
 
   // ⭐ 비로그인 상태에서 URL 접근 차단
@@ -86,18 +117,18 @@ export default function SharePlanPage() {
               <article className={styles.card}>
                 <div className={styles.imageWrapper}>
                   <img src={plan.image} alt={plan.title} className={styles.cardImage} />
-                  <span className={styles.regionBadge}>{plan.region}</span>
+                  <span className={styles.regionBadge}>{plan.regions}</span>
                 </div>
                 <div className={styles.cardContent}>
                   <h2 className={styles.cardTitle}>{plan.title}</h2>
-                  <p className={styles.cardDesc}>{plan.summary}</p>
+                  <p className={styles.cardDesc}>{plan.description}</p>
                   
                   <div className={styles.metaRow}>
                     <span><CalendarDays size={13} />{plan.duration}</span>
-                    <span><MapPin size={13} />{plan.region}</span>
+                    <span><MapPin size={13} />{plan.regions.join(', ')}</span>
                   </div>
                   <div className={styles.cardBottom}>
-                    <span className={styles.author}><UserRound size={14} />{plan.author}</span>
+                    <span className={styles.author}><UserRound size={14} />{plan.nickName}</span>
                   </div>
                 </div>
               </article>
