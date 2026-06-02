@@ -33,12 +33,11 @@ type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 interface SharedPlan {
   id: number;
+  nickName: string;
   title: string;
-  summary: string;
-  region: string;
-  duration: string;
-  author: string;
-  image: string;
+  regions: string[];
+  themas: string[];
+  description: string;
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace('/api', '') ?? 'http://localhost:8081';
@@ -129,6 +128,12 @@ const REGION_WATERCOLOR: Record<string, { img: string; bg: string; tc: string; r
 };
 const DEFAULT_WATERCOLOR = { img: '/images/hanok.png', bg: '#f0e8d8', tc: '#3d2808', rc: '#9b7c4a', rb: '#c4a070' };
 
+// "전주시" / "전라북도 고창군" 같은 값을 "전주" / "고창" 으로 정규화
+const normalizeRegion = (raw?: string): string =>
+  String(raw ?? '')
+    .replace(/^(전라북도|전북)\s*/, '')
+    .replace(/(특별자치도|광역시|시|군|구)$/, '')
+    .trim();
 
 
 const TAG_COLORS_HISTORY: Record<string, TagColor> = {
@@ -525,7 +530,8 @@ const moveRegion=(region:string)=>{
         {[-2, -1, 0, 1, 2].map((offset) => {
           const idx = ((planIdx + offset) % sharedPlans.length + sharedPlans.length) % sharedPlans.length;
           const plan = sharedPlans[idx];
-          const wc = REGION_WATERCOLOR[plan.region] ?? DEFAULT_WATERCOLOR;
+          const regionName = normalizeRegion(plan.regions?.[0]);
+          const wc = REGION_WATERCOLOR[regionName] ?? DEFAULT_WATERCOLOR;
           const isCenter = offset === 0;
           return (
             <Link
@@ -543,20 +549,20 @@ const moveRegion=(region:string)=>{
             >
               <img
                 src={wc.img}
-                alt={plan.region}
+                alt={regionName}
                 className={styles.plannerCardImg}
               />
               <span className={styles.plannerCardRegion} style={{ color: wc.rc, borderColor: wc.rb }}>
-                {plan.region}
+                {regionName}
               </span>
               <span className={styles.plannerCardEng} style={{ color: wc.tc }}>
-                {plan.region}
+                {regionName}
               </span>
               <div className={styles.plannerCardBody}>
                 <div className={styles.plannerCardLine} style={{ background: wc.tc }} />
                 <div className={styles.plannerCardSub} style={{ color: wc.tc }}>전북 · 플래너</div>
                 <h4 className={styles.plannerCardTitle} style={{ color: wc.tc }}>{plan.title}</h4>
-                <p className={styles.plannerCardMeta} style={{ color: wc.tc }}>{plan.duration} · {plan.author}</p>
+                <p className={styles.plannerCardMeta} style={{ color: wc.tc }}>{plan.themas?.join(' · ')} · {plan.nickName}</p>
               </div>
             </Link>
           );
