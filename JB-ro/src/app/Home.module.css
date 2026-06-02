@@ -16,9 +16,9 @@
   100%{ transform:translateY(800px) rotate(44deg) translateX(28px);  opacity:0; }
 }
 @keyframes leafRise {
-  0%  { transform:translateY(800px) rotate(10deg);                   opacity:0; }
+  0%  { transform:translateY(0) rotate(10deg);                   opacity:0; }
   8%  { opacity:0.58; }
-  100%{ transform:translateY(-10px) rotate(-22deg) translateX(14px); opacity:0; }
+  100%{ transform:translateY(-800px) rotate(-22deg) translateX(14px); opacity:0; }
 }
 @keyframes snowDrift {
   0%  { transform:translateY(-8px) translateX(0);     opacity:0; }
